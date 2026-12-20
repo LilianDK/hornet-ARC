@@ -1,0 +1,179 @@
+/* =====================================================================
+   hornet-ARC · DESIGN-EINSTELLUNGEN
+   ---------------------------------------------------------------------
+   Hier stehen alle Werte für Farben, Schriften, Größen, Abstände und
+   Breiten. Wert ändern, speichern, im Browser neu laden (F5) – fertig.
+   Ein Neustart des Dienstes ist nicht nötig.
+
+   Aufbau:
+     1. Schnellregler     (alles auf einmal größer/kleiner, Ecken)
+     2. Schriften
+     3. Schriftgrößen
+     4. Abstände (Padding, Lücken)
+     5. Breiten und Layout
+     6. Effekte (Glas, Schatten, Hintergrundbild)
+     7. Farben hell
+     8. Farben dunkel
+   ===================================================================== */
+
+:root {
+  /* ---------- 1. Schnellregler ---------- */
+  --font-scale: 1;          /* alle Schriftgrößen: 1 = normal, 1.1 = 10 % größer, 0.9 = 10 % kleiner */
+  --radius: 8px;            /* Eckenrundung von Karten, Buttons, Eingabefeldern (0px = eckig) */
+  --radius-small: 4px;      /* kleine Elemente (Tastenkürzel, Fokusrahmen) */
+  --radius-pill: 9px;       /* Kennzeichen wie „Intern“, „Neu“, Themen-Labels */
+  --radius-chip: 16px;      /* Filter-Auswahlfelder über der Tabelle */
+
+  /* ---------- 2. Schriften ----------
+     Systemschriften wie in quackflow-F14 (keine Web-Fonts, nichts wird nachgeladen). */
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;            /* Fließtext */
+  --font-display: system-ui, -apple-system, "Segoe UI", sans-serif;         /* Überschriften */
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;  /* IDs, kleine Großbuchstaben-Titel */
+  --line-height: 1.5;
+  --weight-appname: 300;    /* Strichstärke des App-Namens oben links (300 = dünn, 700 = fett) */
+  --weight-heading: 700;    /* Seiten- und Steckbrief-Überschrift */
+
+  /* ---------- 3. Schriftgrößen ----------
+     Grundskala. Alle Größen werden mit --font-scale multipliziert. */
+  --fs-3xs:  calc(10px * var(--font-scale));
+  --fs-2xs:  calc(11px * var(--font-scale));
+  --fs-xs:   calc(12px * var(--font-scale));
+  --fs-sm:   calc(13px * var(--font-scale));
+  --fs-md:   calc(14px * var(--font-scale));
+  --fs-base: calc(15px * var(--font-scale));
+  --fs-lg:   calc(18px * var(--font-scale));
+  --fs-xl:   calc(20px * var(--font-scale));
+  --fs-2xl:  calc(24px * var(--font-scale));
+  --fs-3xl:  calc(28px * var(--font-scale));
+
+  /* Wo welche Größe verwendet wird (hier gezielt einzelne Elemente ändern) */
+  --text-body:          var(--fs-base);                    /* normaler Text */
+  --text-page-title:    var(--fs-3xl);                     /* „Projektreferenzen“ */
+  --text-intro:         var(--fs-sm);                      /* Beschreibungstext unter dem Titel */
+  --text-appname:       calc(1.35rem * var(--font-scale)); /* „hornet-ARC“ in der Leiste oben */
+  --text-appname-small: var(--fs-lg);                      /* … auf schmalen Bildschirmen */
+  --text-version:       var(--fs-xs);                      /* „v1.0.0“ */
+  --text-button:        var(--fs-md);                      /* Buttons */
+  --text-button-small:  var(--fs-sm);                      /* Seitenwechsel-Buttons, Buttons auf dem Handy */
+  --text-table:         calc(13.5px * var(--font-scale));  /* Referenztabelle */
+  --text-table-head:    var(--fs-xs);                      /* Spaltenköpfe der Tabelle */
+  --text-table-topics:  calc(11.5px * var(--font-scale));  /* Themen unter dem Titel in der Tabelle */
+  --text-detail-title:  var(--fs-2xl);                     /* Titel im Steckbrief rechts */
+  --text-section-title: var(--fs-sm);                      /* „PROJEKTBESCHREIBUNG“ usw. */
+  --text-panel-title:   var(--fs-xl);                      /* „Neue Referenz“, „Datenpflege“ */
+  --text-label:         var(--fs-md);                      /* Feldbeschriftungen im Formular */
+  --text-group-title:   var(--fs-2xs);                     /* „1 · WER ERFASST“ usw. */
+  --text-hint:          var(--fs-xs);                      /* kleine Hinweise, Fehlermeldungen */
+  --text-badge:         calc(10.5px * var(--font-scale));  /* „Intern“, „Neu“ */
+  --text-label-chip:    var(--fs-2xs);                     /* Themen- und Sektor-Labels */
+  --text-chip:          var(--fs-sm);                      /* Filter-Auswahlfelder */
+
+  /* ---------- 4. Abstände ----------
+     Angaben bei padding: „oben/unten links/rechts“ oder „oben rechts unten links“. */
+  --page-edge: 16px;                           /* Mindestabstand zum Fensterrand */
+  --page-pad-x: clamp(12px, 2.5vw, 40px);      /* zusätzlicher Seitenrand links/rechts (wächst mit dem Fenster) */
+  --page-pad-top: 20px;                        /* Abstand oben */
+  --page-pad-bottom: 48px;                     /* Abstand unten */
+  --page-gap: 18px;                            /* Abstand zwischen den großen Blöcken der Seite */
+  --appbar-pad-y: 10px;                        /* Höhe der Leiste oben (Innenabstand oben/unten) */
+  --button-pad: 8px 14px;                      /* Innenabstand der Buttons */
+  --button-pad-small: 4px 10px;                /* Seitenwechsel-Buttons */
+  --control-height: 40px;                      /* Höhe von Suchfeld und „+ Neue Referenz“ */
+  --chip-height: 32px;                         /* Höhe der Filter-Auswahlfelder */
+  --input-pad: 9px 11px;                       /* Innenabstand der Eingabefelder im Formular */
+  --table-cell-pad: 8px 10px;                  /* Innenabstand der Tabellenzellen */
+  --table-head-pad: 10px 10px;                 /* Innenabstand der Spaltenköpfe */
+  --detail-pad: 24px clamp(16px, 3vw, 32px);   /* Innenabstand des Steckbriefs rechts */
+  --detail-gap: 20px;                          /* Abstand zwischen den Abschnitten im Steckbrief */
+  --panel-pad-x: 20px;                         /* Seitenpanel: Innenabstand links/rechts */
+  --panel-head-pad-y: 14px;                    /* Seitenpanel: Kopfzeile oben/unten */
+  --panel-foot-pad-y: 12px;                    /* Seitenpanel: Fußzeile mit Speichern oben/unten */
+  --panel-body-pad-top: 18px;
+  --panel-body-pad-bottom: 24px;
+  --panel-gap: 16px;                           /* Abstand zwischen den Abschnitten im Formular */
+  --group-pad: 12px 16px 16px;                 /* Innenabstand der Formular-Abschnitte („1 · Wer erfasst“ …) */
+  --group-gap: 14px;                           /* Abstand zwischen den Feldern in einem Abschnitt */
+  --field-gap: 5px;                            /* Abstand Beschriftung → Eingabefeld */
+
+  /* ---------- 5. Breiten und Layout ---------- */
+  --panel-width: 75vw;                         /* Formular „Neue Referenz/Bearbeiten“: 3/4 der Fensterbreite */
+  --panel-width-small: min(640px, 100%);       /* Datenpflege-Panel */
+  --detail-min-width: 380px;                   /* Mindestbreite des Steckbriefs neben der Tabelle */
+  --list-share: 1.4fr;                         /* Breitenverhältnis Tabelle : Steckbrief = 1.4 : 1 */
+  --text-max-width: 72ch;                      /* maximale Zeilenlänge der Texte im Steckbrief */
+  --field-width-quelle: 200px;                 /* Formular: Feld „Informationsquelle“ */
+  --field-width-klasse: 220px;                 /* Formular: Feld „Informationsklassifizierung“ */
+  --field-width-kritis: 280px;                 /* Formular: Feld „KRITIS-Sektor“ */
+  --field-width-datum: 170px;                  /* Formular: Felder „Von“ und „Bis“ */
+  --field-width-pt: 150px;                     /* Formular: Volumen PT */
+  --field-width-eur: 190px;                    /* Formular: Volumen EUR */
+  /* Umbruchpunkte (Handy/Tablet) lassen sich in CSS nicht als Variable setzen.
+     Sie stehen in app.css als @media (max-width: 820px), 600px, 560px und 480px. */
+
+  /* ---------- 6. Effekte ---------- */
+  --glass-blur: 14px;                          /* Unschärfe hinter den Glas-Karten (0px = aus) */
+  --meadow-opacity: .07;                       /* Hintergrundbild Blumenwiese: Deckkraft */
+  --meadow-opacity-panel: .06;                 /* … im Seitenpanel */
+  --shadow-popover: 0 8px 28px rgba(0,0,0,.2); /* Release-notes-Fenster */
+  --shadow-suggestion: 0 6px 20px rgba(0,0,0,.15); /* Korrekturvorschlag unter einem Feld */
+  --panel-shadow: -12px 0 40px rgba(4,18,43,.25);
+  --scrim: rgba(4, 18, 43, .55);               /* Abdunklung hinter offenen Panels */
+  --anim-panel: .18s;                          /* Dauer der Einblend-Animation des Panels */
+}
+
+/* ---------- 7. Farben: helles Schema (Navy, Signalblau, Weiß) ---------- */
+:root {
+  --bg: #eef3fa;             /* Seitenhintergrund */
+  --surface: #ffffff;        /* Karten, Eingabefelder */
+  --ink: #0a1f44;            /* Text */
+  --muted: #4a5f80;          /* Nebentext */
+  --line: #cfdbec;           /* Linien und Rahmen */
+  --accent: #0b5cad;         /* Akzentfarbe: Buttons, Links, Markierungen */
+  --accent-ink: #ffffff;     /* Text auf der Akzentfarbe */
+  --accent-soft: #dceafa;    /* heller Akzent: ausgewählte Zeile, Hinweise */
+  --danger: #b42318;         /* Löschen, Fehler */
+  --danger-soft: #fde8e6;
+  --focus: #1e90ff;          /* Fokusrahmen bei Tastaturbedienung */
+  --badge-ink: #ffffff;      /* Text im „Neu“-Kennzeichen */
+
+  /* Leiste oben und Kopf der Seitenpanels */
+  --appbar-bg: #0a1f44;
+  --appbar-ink: #ffffff;
+  --appbar-muted: #8ea3c0;                 /* Versionsnummer */
+  --appbar-line: rgba(255,255,255,.35);    /* Rahmen der Buttons in der Leiste */
+  --appbar-icon: rgba(255,255,255,.6);     /* (i)-Symbol */
+  --appbar-hover: rgba(255,255,255,.08);
+  --panel-head-hover: rgba(255,255,255,.12);
+
+  /* Glas-Look der Karten */
+  --glass: rgba(255,255,255,.55);
+  --glass-edge: rgba(255,255,255,.75);
+  --glass-shine: rgba(255,255,255,.65);
+  --glass-shadow: 0 8px 32px rgba(10,31,68,.08);
+}
+
+/* ---------- 8. Farben: dunkles Schema ----------
+   Gilt, wenn oben „Dunkel“ gewählt ist oder ohne Wahl das System dunkel eingestellt ist. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #061631;
+  --surface: #0b2350;
+  --ink: #e8f1ff;
+  --muted: #9db4d6;
+  --line: #1c3a6e;
+  --accent: #4fb3ff;
+  --accent-ink: #04122b;
+  --accent-soft: #0f3466;
+  --danger: #ff8a7a;
+  --danger-soft: #3a1c26;
+  --focus: #7cd0ff;
+
+  --appbar-bg: #04122b;
+
+  --glass: rgba(11,35,80,.5);
+  --glass-edge: rgba(124,208,255,.18);
+  --glass-shine: rgba(255,255,255,.08);
+  --glass-shadow: 0 8px 32px rgba(0,0,0,.35);
+
+  --meadow-opacity: .1;
+}

@@ -1,0 +1,102 @@
+"""Eingabe- und Ausgabemodelle der REST-API (Prüfung der Formularwerte)."""
+from __future__ import annotations
+
+import re
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from .labels import KEIN_KRITIS, KLASSIFIZIERUNGEN, KRITIS, MONTH, STANDARD_KLASSIFIZIERUNG, THEMEN
+
+KritisT = Literal[KRITIS]
+ThemaT = Literal[THEMEN]
+KlassifizierungT = Literal[KLASSIFIZIERUNGEN]
+
+_STRIPPED = ("name", "kunde", "beschreibung", "situation", "herausforderungen", "loesung", "sonstiges",
+             "abteilung", "sharepoint", "von", "bis")
+
+
+def _start(m: str) -> str:
+    """Ein Jahr allein meint beim Start den Januar ..."""
+    return m if len(m) == 7 else m + "-01"
+
+
+def _end(m: str) -> str:
+    """... und beim Ende den Dezember."""
+    return m if len(m) == 7 else m + "-12"
+
+
+class ReferenzIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    kunde: str = Field(min_length=1, max_length=200)
+    von: str
+    bis: str = ""
+    laufend: bool = False
+    volumenPT: Optional[float] = Field(default=None, ge=0)   # Personentage
+    volumenEUR: Optional[float] = Field(default=None, ge=0)  # Auftragswert in Euro
+    # älteres Format (ein Wert plus Einheit), bei der Eingabe weiter erlaubt, z. B. aus einem alten JSON-Export
+    volumenWert: Optional[float] = Field(default=None, ge=0, exclude=True)
+    volumenEinheit: Optional[Literal["PT", "EUR"]] = Field(default=None, exclude=True)
+    klassifizierung: KlassifizierungT = STANDARD_KLASSIFIZIERUNG
+    beschreibung: str = Field(min_length=1, max_length=1500)
+    situation: str = Field(default="", max_length=8000)
+    herausforderungen: str = Field(default="", max_length=8000)
+    loesung: str = Field(default="", max_length=8000)
+    sonstiges: str = Field(default="", max_length=8000)
+    abteilung: str = Field(default="", max_length=40)     # Abteilungskürzel, im Formular Pflicht
+    sharepoint: str = Field(default="", max_length=2000)  # Link zum SharePoint
+    kritis: KritisT = KEIN_KRITIS
+    themen: list[ThemaT] = Field(default_factory=list)
+
+    @field_validator(*_STRIPPED, mode="before")
+    @classmethod
+    def strip(cls, v):
+        return (v or "").strip() if isinstance(v, str) or v is None else v
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.volumenPT is None and self.volumenEUR is None and self.volumenWert is not None:
+            if self.volumenEinheit == "EUR":
+                self.volumenEUR = self.volumenWert
+            else:
+                self.volumenPT = self.volumenWert
+        if self.volumenPT is None and self.volumenEUR is None:
+            raise ValueError("Bitte ein Volumen in PT oder EUR angeben (oder beides)")
+        self.themen = list(dict.fromkeys(self.themen))
+        if self.sharepoint and not re.match(r"^https?://\S+$", self.sharepoint):
+            raise ValueError("'sharepoint' muss ein Link sein, der mit http:// oder https:// beginnt")
+        if not MONTH.match(self.von):
+            raise ValueError("'von' muss im Format JJJJ-MM oder JJJJ sein")
+        if self.laufend:
+            self.bis = ""
+        else:
+            if not MONTH.match(self.bis):
+                raise ValueError("'bis' muss im Format JJJJ-MM oder JJJJ sein oder 'laufend' gesetzt werden")
+            if _end(self.bis) < _start(self.von):
+                raise ValueError("'bis' liegt vor 'von'")
+        return self
+
+
+class Referenz(ReferenzIn):
+    id: str
+    refnr: str = ""
+    createdAt: str
+    updatedAt: str
+
+
+class KorrekturIn(BaseModel):
+    text: str = Field(max_length=8000)
+
+
+class DokumentIn(BaseModel):
+    dateiname: str = Field(max_length=300)
+    inhalt_base64: str = Field(max_length=30_000_000)  # etwa 20 MB
+
+
+class UmbenennenIn(BaseModel):
+    alt: str = Field(max_length=40)
+    neu: str = Field(min_length=1, max_length=40)
+
+
+class AuswahlIn(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=500)
