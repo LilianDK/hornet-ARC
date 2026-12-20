@@ -1,0 +1,30 @@
+# Start: docker compose up -d --build   ->   http://localhost:38471
+# Einstellungen: .env.example nach .env kopieren und anpassen.
+name: hornet-arc
+
+services:
+  hornet-arc:
+    build: .
+    image: hornet-arc:latest
+    restart: unless-stopped
+    ports:
+      - "${HORNET_BIND:-127.0.0.1}:${HORNET_PORT:-38471}:38471"
+    environment:
+      HORNET_LLM: ${HORNET_LLM:-1}
+      HORNET_LLM_URL: ${HORNET_LLM_URL:-http://host.docker.internal:11434}
+      HORNET_LLM_MODEL: ${HORNET_LLM_MODEL:-gemma4}
+      HORNET_LLM_API_KEY: ${HORNET_LLM_API_KEY:-}
+      HORNET_LLM_TIMEOUT: ${HORNET_LLM_TIMEOUT:-120}
+      HORNET_DEMO: ${HORNET_DEMO:-1}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_RELEASE: ${LANGFUSE_RELEASE:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # LLM auf dem Host auch unter Linux erreichbar
+    volumes:
+      - hornet-arc-data:/data
+
+volumes:
+  hornet-arc-data:
+    name: hornet-arc-data

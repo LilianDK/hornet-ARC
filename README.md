@@ -2,6 +2,13 @@
 
 Kleiner Python-Microservice (FastAPI + SQLite) zum Erfassen, Durchsuchen, Bearbeiten und Exportieren von Projektreferenzen, mit Weboberfläche.
 
+## Über hornet-ARC
+
+- **Zweck:** Projektreferenzen an einer zentralen Stelle pflegen und kuratieren, also erfassen, bearbeiten und wiederfinden.
+- **Suche:** einfache Stichwortsuche. Angezeigt werden nur Referenzen, die alle eingegebenen Begriffe enthalten. Eine semantische oder KI-gestützte Suche gibt es nicht.
+- **Status:** Prototyp. Funktionen und gespeicherte Daten können sich noch ändern, ein dauerhaft stabiler Betrieb ist nicht zugesichert.
+- **Betrieb und Informationssicherheit:** läuft auf interner Infrastruktur und fällt unter dieselben Informationssicherheitsfreigaben wie die übrigen internen Anwendungen. Eine Verbindung zu Public-Cloud-Diensten wie Copilot besteht nicht.
+
 ## Start (Windows, PowerShell)
 
 ```powershell
@@ -12,13 +19,127 @@ pip install -r requirements.txt
 python run.py
 ```
 
-Der Browser öffnet sich automatisch. Die Adresse steht auch in der Konsole, z.B. `http://127.0.0.1:8765`.
+Der Browser öffnet sich automatisch. Die Adresse steht auch in der Konsole, z.B. `http://127.0.0.1:38471`.
 
-Ist Port 8765 belegt, sucht der Dienst selbst den nächsten freien Port. Anderen Startport wählen: `python run.py --port 9000`. Browser nicht öffnen: `--no-browser`.
+Ist Port 38471 belegt, sucht der Dienst selbst den nächsten freien Port. Anderen Startport wählen: `python run.py --port 9000`. Browser nicht öffnen: `--no-browser`.
 
 ## Daten
 
 Die Referenzen liegen in `data\referenzen.db` (SQLite, wird beim ersten Start angelegt). Für eine Sicherung diese Datei kopieren oder über die Oberfläche als JSON exportieren. Anderer Speicherort: Umgebungsvariable `HORNET_DB`.
+
+## Start mit Docker
+
+```powershell
+docker compose up -d --build
+```
+
+Danach läuft hornet-ARC unter `http://localhost:38471`. Die Referenzen liegen im Docker-Volume `hornet-arc-data` und bleiben bei einem Neubau erhalten. `docker compose down` beendet den Dienst, `docker compose down -v` löscht **auch die Daten**.
+
+- hornet-ARC hat keine Anmeldung. Der Port ist deshalb nur auf dem eigenen Rechner erreichbar. Für den Zugriff aus dem Netz `HORNET_BIND=0.0.0.0` setzen.
+- Anderer Port auf dem Rechner: `HORNET_PORT=9000`
+- Ohne Beispieldaten starten: `HORNET_DEMO=0`
+
+Der Container verwendet eine eigene Datenbank, nicht `data\referenzen.db`. Vorhandene Referenzen als JSON exportieren und per `/api/import` übernehmen.
+
+## Lokales LLM anschließen
+
+Zwei Funktionen nutzen ein lokal betriebenes LLM:
+
+- **Dokument auslesen:** Im Formular „Neue Referenz“ eine PDF- oder Word-Datei (`.docx`) hochladen. Das LLM füllt die Felder vor, gespeichert wird erst nach Prüfung.
+- **Live-Korrektur:** Beim Schreiben werden nach einer kurzen Pause Tipp- und Rechtschreibfehler geprüft. `Enter` übernimmt den Vorschlag, `Esc` verwirft ihn.
+
+Angeschlossen wird jeder Server mit OpenAI-kompatibler Schnittstelle (`/v1/chat/completions`). Voreingestellt ist Ollama auf dem eigenen Rechner, ein Public-Cloud-Dienst ist nicht hinterlegt. Die Dokumentinhalte gehen an die eingestellte Adresse, deshalb dort nur einen freigegebenen internen Server eintragen.
+
+| Variable | Bedeutung | Standard |
+|---|---|---|
+| `HORNET_LLM_URL` | Adresse des LLM-Servers, mit oder ohne `/v1` | `http://localhost:11434`, in Docker Compose `http://host.docker.internal:11434` |
+| `HORNET_LLM_MODEL` | Modellname, wie ihn der Server unter `/v1/models` nennt | `gemma4` |
+| `HORNET_LLM_API_KEY` | nur, wenn der Server einen Schlüssel verlangt | leer |
+| `HORNET_LLM_TIMEOUT` | Wartezeit je Anfrage in Sekunden | `120` |
+| `HORNET_LLM` | `0` schaltet alle LLM-Funktionen ab | `1` |
+
+Am einfachsten `.env.example` nach `.env` kopieren und dort anpassen. Die Datei gilt für `python run.py` und für Docker Compose. Danach hornet-ARC neu starten.
+
+Übliche Adressen, wenn der LLM-Server auf demselben Rechner läuft:
+
+| Server | `python run.py` | Docker Compose |
+|---|---|---|
+| Ollama | `http://localhost:11434` | `http://host.docker.internal:11434` |
+| LM Studio | `http://localhost:1234` | `http://host.docker.internal:1234` |
+| vLLM | `http://localhost:8000` | `http://host.docker.internal:8000` |
+
+Im Container zeigt `localhost` auf den Container selbst, deshalb dort `host.docker.internal`. Unter Linux muss der LLM-Server dafür auch auf der Docker-Schnittstelle lauschen (Ollama: `OLLAMA_HOST=0.0.0.0`).
+
+Beispiel Ollama:
+
+```
+ollama pull gemma4
+ollama serve        # falls Ollama nicht schon als Dienst läuft
+```
+
+Das Kontextfenster des Modells sollte mindestens 16.000 Token fassen, sonst werden lange Dokumente abgeschnitten (Ollama: `OLLAMA_CONTEXT_LENGTH=16384`). Mit `OLLAMA_KEEP_ALIVE=30m` bleibt das Modell länger geladen, und Korrekturen kommen auch nach einer Pause schnell.
+
+Ist kein LLM erreichbar, funktioniert alles andere normal weiter. Das Formular zeigt oben einen Hinweis mit der Ursache, prüfen lässt sich das auch unter `/api/llm-status`.
+
+## Tracing mit Langfuse (optional)
+
+Die LLM-Aufrufe (Live-Korrektur, Dokument-Auslesen, Vorladen) können an eine **selbst gehostete** Langfuse-Instanz gemeldet werden: Prompt, Antwort, Modell, Dauer, Token-Zahl und Fehler. Das Tracing ist aus, solange nicht alle drei Variablen gesetzt sind:
+
+- `LANGFUSE_HOST`: Adresse der internen Langfuse-Instanz, z. B. `http://langfuse.intern:3000`
+- `LANGFUSE_PUBLIC_KEY`: Public Key des Langfuse-Projekts (`pk-lf-…`)
+- `LANGFUSE_SECRET_KEY`: Secret Key des Langfuse-Projekts (`sk-lf-…`)
+- `LANGFUSE_RELEASE` (optional): Versionskennung, die an jedem Trace steht
+
+Langfuse Cloud (`*.langfuse.com`) wird absichtlich nicht angesprochen, weil hornet-ARC keine Public-Cloud-Anbindung hat. Zeigt `LANGFUSE_HOST` dorthin, bleibt das Tracing aus. Die Traces enthalten die eingegebenen Texte und Dokumentinhalte. Die Langfuse-Instanz braucht deshalb dieselbe Informationssicherheitsfreigabe wie hornet-ARC. Fällt Langfuse aus, läuft hornet-ARC normal weiter.
+
+## Design anpassen (Farben, Schriftgrößen, Abstände)
+
+Alle Werte für das Aussehen stehen gesammelt und kommentiert in **`app/static/css/theme.css`**. Wert ändern, Datei speichern, im Browser `F5` drücken. Ein Neustart von hornet-ARC ist nicht nötig.
+
+| Was soll sich ändern? | Wo in `theme.css` |
+|---|---|
+| Alle Schriften auf einmal größer oder kleiner | `--font-scale` (z. B. `1.1` = 10 % größer) |
+| Eckenrundung von Karten, Buttons, Feldern | `--radius` |
+| Schriftart | `--font-body`, `--font-display`, `--font-mono` |
+| Größe einzelner Texte (Titel, Tabelle, Buttons, Formular …) | Abschnitt 3, `--text-…` |
+| Innenabstände und Lücken (Padding) | Abschnitt 4, z. B. `--button-pad`, `--table-cell-pad`, `--detail-pad` |
+| Breite des Formulars, Feldbreiten, Tabelle/Steckbrief-Verhältnis | Abschnitt 5, z. B. `--panel-width` (Standard `75vw` = 3/4) |
+| Glas-Effekt, Schatten, Deckkraft der Blumenwiese | Abschnitt 6 |
+| Farben im hellen Schema | Abschnitt 7 |
+| Farben im dunklen Schema | Abschnitt 8 |
+
+Die Anordnung der Elemente (Raster, Spalten, Umbrüche auf Handy und Tablet) steht in `app/static/css/app.css`. Dort werden nur die Variablen aus `theme.css` verwendet, für reine Designänderungen muss diese Datei nicht angefasst werden.
+
+## Projektstruktur
+
+```
+run.py                      Start (Port, Browser öffnen)
+Dockerfile, docker-compose.yml   Betrieb als Container
+.env.example                Vorlage für Einstellungen (LLM, Port, Tracing)
+tests/                      Tests (python -m unittest)
+app/
+  main.py                   REST-API (alle Endpunkte)
+  labels.py                 Auswahllisten: KRITIS-Sektoren, Themen, Klassifizierung
+  models.py                 Prüfung der Eingaben
+  db.py                     SQLite: Anlegen, Migration, Lesen, Schreiben
+  seed.py, demo_data.py     fiktive Beispielreferenzen
+  export.py                 CSV-, JSON- und Word-Download
+  steckbrief_docx.py        Word-Steckbrief
+  llm.py, korrektur.py, dokument.py, tracing.py   lokales LLM (Live-Korrektur, Dokument-Auslesen, Langfuse)
+  static/
+    index.html              Seitengerüst (nur HTML)
+    css/theme.css           Design-Einstellungen (Farben, Schriften, Größen, Abstände)
+    css/app.css             Anordnung der Elemente
+    js/theme.js             Hell/Dunkel-Umschalter
+    js/config.js            Auswahllisten und feste Werte der Oberfläche
+    js/api.js               Zugriff auf die REST-API
+    js/format.js            Formatierung (Datum, Volumen, „Neu“)
+    js/korrektur.js         Live-Korrektur im Formular
+    js/app.js               Tabelle, Steckbrief, Formular, Merkliste, Datenpflege
+    release-notes.html      Inhalt des (i) neben der Versionsnummer
+```
+
+Neue KRITIS-Sektoren, Themen oder Klassifizierungen in `app/labels.py` **und** `app/static/js/config.js` eintragen.
 
 ## Felder
 
@@ -29,8 +150,9 @@ Die Referenzen liegen in `data\referenzen.db` (SQLite, wird beim ersten Start an
 | von | ja | Monat, `JJJJ-MM` |
 | bis | ja, außer `laufend` | Monat, `JJJJ-MM` |
 | laufend | – | `true`, wenn das Projekt noch läuft |
-| volumenWert | ja | Zahl ≥ 0 |
-| volumenEinheit | ja | `PT` oder `EUR` |
+| volumenPT | mindestens eins von beiden | Personentage, Zahl ≥ 0 |
+| volumenEUR | mindestens eins von beiden | Auftragswert in Euro, Zahl ≥ 0 |
+| sharepoint | ja (im Formular) | Link zum SharePoint, `https://…`. Ältere Einträge ohne Link bleiben gültig, beim Bearbeiten wird der Link nachgefragt. |
 | beschreibung | ja | kurze Projektbeschreibung (max. 1500 Zeichen) |
 | situation | – | Ausgangssituation des Kunden |
 | herausforderungen | – | Herausforderungen |
@@ -39,7 +161,7 @@ Die Referenzen liegen in `data\referenzen.db` (SQLite, wird beim ersten Start an
 
 ## REST-API
 
-Interaktive Doku: `<Adresse aus der Konsole>/docs`, z.B. http://127.0.0.1:8765/docs
+Interaktive Doku: `<Adresse aus der Konsole>/docs`, z.B. http://127.0.0.1:38471/docs
 
 | Methode | Pfad | Zweck |
 |---|---|---|
@@ -52,6 +174,9 @@ Interaktive Doku: `<Adresse aus der Konsole>/docs`, z.B. http://127.0.0.1:8765/d
 | GET | `/api/export.csv` | alle als CSV (Excel, Semikolon) |
 | GET | `/api/export.json` | alle als JSON |
 | GET | `/api/health` | Statusprüfung |
+| GET | `/api/llm-status` | Erreichbarkeit des lokalen LLM |
+| POST | `/api/dokument-auslesen` | Formularwerte aus PDF/Word vorschlagen |
+| POST | `/api/korrektur` | Text durch das lokale LLM korrigieren |
 
 ## Lizenz
 

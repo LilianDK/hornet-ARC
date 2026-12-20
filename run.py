@@ -1,6 +1,6 @@
 """Startet den hornet-ARC-Dienst.
 
-    python run.py              -> sucht ab Port 8765 einen freien Port und öffnet den Browser
+    python run.py              -> sucht ab Port 38471 einen freien Port und öffnet den Browser
     python run.py --port 9000  -> anderer Startport
     python run.py --no-browser -> Browser nicht automatisch öffnen
 """
@@ -9,13 +9,18 @@ import os
 import socket
 import threading
 import webbrowser
+from pathlib import Path
 
 import uvicorn
+from dotenv import load_dotenv
 
-DEFAULT_PORT = 8765
+load_dotenv(Path(__file__).resolve().parent / ".env")  # optionale Einstellungen, siehe .env.example
+
+DEFAULT_PORT = 38471  # Startport; ist er belegt, wird der nächste freie genommen
 
 
 def port_in_use(port: int) -> bool:
+    """True, wenn auf dem Port schon etwas läuft oder Windows ihn reserviert hat."""
     # 1) Antwortet dort schon etwas? (IPv4 und IPv6, da "localhost" auf beides zeigen kann)
     for fam, addr in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
         try:
@@ -38,12 +43,14 @@ def port_in_use(port: int) -> bool:
 
 
 def random_free_port() -> int:
+    """Ein beliebiger freier Port, den das Betriebssystem vergibt."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
 
 def pick_port(start: int) -> int:
+    """Der erste freie Port ab `start` (höchstens 50 Versuche), sonst ein zufälliger freier."""
     for p in range(start, start + 50):
         if not port_in_use(p):
             return p

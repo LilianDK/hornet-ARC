@@ -1,234 +1,222 @@
-"""hornet-ARC: Microservice für Projektreferenzen (FastAPI + SQLite)."""
+"""hornet-ARC: Microservice für Projektreferenzen (FastAPI + SQLite).
+
+Aufbau:
+    labels.py           Auswahllisten (KRITIS, Themen, Klassifizierung)
+    models.py           Eingabeprüfung der API
+    db.py               SQLite: Schema, Lesen, Schreiben
+    seed.py             Beispieldaten aus demo_data.py
+    export.py           CSV, JSON, Word-Download
+    steckbrief_docx.py  Word-Steckbrief
+    llm.py, korrektur.py, dokument.py, tracing.py   lokales LLM
+    static/             Weboberfläche (HTML, CSS, JS)
+"""
 from __future__ import annotations
 
-import csv
-import io
-import json
+import base64
+import binascii
 import os
-import re
-import sqlite3
-import uuid
-from contextlib import contextmanager
-from datetime import datetime, timezone
-from pathlib import Path
+from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator, model_validator
 
-BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = Path(os.environ.get("HORNET_DB", BASE_DIR.parent / "data" / "referenzen.db"))
-MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
-TEXT_FIELDS = ["name", "kunde", "von", "bis", "beschreibung", "situation", "herausforderungen", "loesung", "sonstiges"]
+from . import db
+from .export import csv_response, json_response, slug, word_response, zeitraum_volumen
+from .models import AuswahlIn, DokumentIn, KorrekturIn, Referenz, ReferenzIn, UmbenennenIn
 
-
-# ---------- Datenbank ----------
-def init_db() -> None:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with connect() as con:
-        con.execute(
-            """CREATE TABLE IF NOT EXISTS referenzen (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                kunde TEXT NOT NULL,
-                von TEXT NOT NULL,
-                bis TEXT NOT NULL DEFAULT '',
-                laufend INTEGER NOT NULL DEFAULT 0,
-                volumenWert REAL NOT NULL,
-                volumenEinheit TEXT NOT NULL CHECK (volumenEinheit IN ('PT','EUR')),
-                beschreibung TEXT NOT NULL,
-                situation TEXT NOT NULL DEFAULT '',
-                herausforderungen TEXT NOT NULL DEFAULT '',
-                loesung TEXT NOT NULL DEFAULT '',
-                sonstiges TEXT NOT NULL DEFAULT '',
-                createdAt TEXT NOT NULL,
-                updatedAt TEXT NOT NULL
-            )"""
-        )
+__version__ = "1.0.0"
+STATIC_DIR = db.BASE_DIR / "static"
+NOT_FOUND = "Referenz nicht gefunden"
 
 
-@contextmanager
-def connect():
-    con = sqlite3.connect(DB_PATH)
-    con.row_factory = sqlite3.Row
-    try:
-        yield con
-        con.commit()
-    finally:
-        con.close()
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    db.init_db()
+    if os.environ.get("HORNET_DEMO", "1") != "0":
+        from .seed import seed_demo
+
+        seed_demo()
+    from .llm import warmup
+
+    warmup()
+    yield
 
 
-def row_to_dict(row: sqlite3.Row) -> dict:
-    d = dict(row)
-    d["laufend"] = bool(d["laufend"])
-    return d
+app = FastAPI(title="hornet-ARC Projektreferenzen", version=__version__, lifespan=lifespan)
 
 
-def now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+@app.middleware("http")
+async def no_stale_static(request: Request, call_next):
+    """Oberfläche (HTML/CSS/JS) immer neu prüfen lassen, damit Änderungen nach einem Neuladen sofort sichtbar sind."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
-# ---------- Modelle ----------
-class ReferenzIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    kunde: str = Field(min_length=1, max_length=200)
-    von: str
-    bis: str = ""
-    laufend: bool = False
-    volumenWert: float = Field(ge=0)
-    volumenEinheit: Literal["PT", "EUR"] = "PT"
-    beschreibung: str = Field(min_length=1, max_length=1500)
-    situation: str = Field(default="", max_length=8000)
-    herausforderungen: str = Field(default="", max_length=8000)
-    loesung: str = Field(default="", max_length=8000)
-    sonstiges: str = Field(default="", max_length=8000)
-
-    @field_validator("name", "kunde", "beschreibung", "situation", "herausforderungen", "loesung", "sonstiges", "von", "bis", mode="before")
-    @classmethod
-    def strip(cls, v):
-        return (v or "").strip() if isinstance(v, str) or v is None else v
-
-    @model_validator(mode="after")
-    def check_zeitraum(self):
-        if not MONTH.match(self.von):
-            raise ValueError("'von' muss im Format JJJJ-MM sein")
-        if self.laufend:
-            self.bis = ""
-        else:
-            if not MONTH.match(self.bis):
-                raise ValueError("'bis' muss im Format JJJJ-MM sein oder 'laufend' gesetzt werden")
-            if self.bis < self.von:
-                raise ValueError("'bis' liegt vor 'von'")
-        return self
-
-
-class Referenz(ReferenzIn):
-    id: str
-    createdAt: str
-    updatedAt: str
-
-
-# ---------- App ----------
-app = FastAPI(title="hornet-ARC Projektreferenzen", version="1.0.0")
-
-
-@app.on_event("startup")
-def _startup() -> None:
-    init_db()
-
-
+# ---------- Status ----------
 @app.get("/api/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "version": __version__}
 
 
+# ---------- Lokales LLM ----------
+@app.get("/api/llm-status")
+def llm_status():
+    """Ob der lokale LLM-Server erreichbar ist und das eingestellte Modell anbietet."""
+    from .llm import status
+
+    return status()
+
+
+@app.post("/api/korrektur")
+def korrektur(data: KorrekturIn):
+    """Tipp- und Rechtschreibkorrektur durch das lokale LLM. `korrigiert` ist null, wenn kein LLM erreichbar ist."""
+    from .korrektur import korrigiere_mit_status
+
+    fixed, ok = korrigiere_mit_status(data.text)
+    return {"korrigiert": fixed if fixed is not None and fixed != data.text else None, "verfuegbar": ok}
+
+
+@app.post("/api/dokument-auslesen")
+def dokument_auslesen(data: DokumentIn):
+    """PDF/Word lesen und das lokale LLM Formularwerte vorschlagen lassen (es wird nichts gespeichert)."""
+    from .dokument import DokumentFehler, felder_aus_dokument
+
+    try:
+        raw = base64.b64decode(data.inhalt_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(400, "Datei konnte nicht übertragen werden.")
+    try:
+        felder = felder_aus_dokument(data.dateiname, raw)
+    except DokumentFehler as e:
+        raise HTTPException(422, str(e))
+    if felder is None:
+        raise HTTPException(503, "Das lokale LLM ist abgeschaltet, nicht erreichbar oder das Modell fehlt. Die Felder lassen sich von Hand ausfüllen.")
+    return {"felder": felder}
+
+
+# ---------- Referenzen ----------
 @app.get("/api/referenzen", response_model=list[Referenz])
-def list_referenzen(q: Optional[str] = Query(None, description="Volltextsuche"), einheit: Optional[Literal["PT", "EUR"]] = None):
-    sql, args = "SELECT * FROM referenzen WHERE 1=1", []
-    if einheit:
-        sql += " AND volumenEinheit = ?"
-        args.append(einheit)
-    if q:
-        for term in q.split():
-            like = f"%{term}%"
-            sql += " AND (" + " OR ".join(f"{f} LIKE ?" for f in TEXT_FIELDS) + ")"
-            args += [like] * len(TEXT_FIELDS)
-    sql += " ORDER BY von DESC"
-    with connect() as con:
-        return [row_to_dict(r) for r in con.execute(sql, args)]
+def list_referenzen(q: Optional[str] = Query(None, description="Volltextsuche"),
+                    einheit: Optional[Literal["PT", "EUR"]] = None):
+    with db.connect() as con:
+        return db.fetch_all(con, q, einheit)
 
 
 @app.get("/api/referenzen/{ref_id}", response_model=Referenz)
 def get_referenz(ref_id: str):
-    with connect() as con:
-        row = con.execute("SELECT * FROM referenzen WHERE id = ?", (ref_id,)).fetchone()
-    if not row:
-        raise HTTPException(404, "Referenz nicht gefunden")
-    return row_to_dict(row)
-
-
-def _insert(con, data: ReferenzIn, created: Optional[str] = None) -> dict:
-    ts = now()
-    rec = {"id": uuid.uuid4().hex[:12], **data.model_dump(), "createdAt": created or ts, "updatedAt": ts}
-    cols = ",".join(rec)
-    con.execute(f"INSERT INTO referenzen ({cols}) VALUES ({','.join('?' * len(rec))})",
-                [int(v) if isinstance(v, bool) else v for v in rec.values()])
-    return rec
+    with db.connect() as con:
+        r = db.fetch_one(con, ref_id)
+    if not r:
+        raise HTTPException(404, NOT_FOUND)
+    return r
 
 
 @app.post("/api/referenzen", response_model=Referenz, status_code=201)
 def create_referenz(data: ReferenzIn):
-    with connect() as con:
-        return _insert(con, data)
+    with db.connect() as con:
+        return db.insert(con, data.model_dump())
 
 
 @app.put("/api/referenzen/{ref_id}", response_model=Referenz)
 def update_referenz(ref_id: str, data: ReferenzIn):
-    with connect() as con:
-        row = con.execute("SELECT createdAt FROM referenzen WHERE id = ?", (ref_id,)).fetchone()
-        if not row:
-            raise HTTPException(404, "Referenz nicht gefunden")
-        rec = {**data.model_dump(), "updatedAt": now()}
-        sets = ",".join(f"{k} = ?" for k in rec)
-        con.execute(f"UPDATE referenzen SET {sets} WHERE id = ?",
-                    [int(v) if isinstance(v, bool) else v for v in rec.values()] + [ref_id])
-        return {"id": ref_id, **rec, "createdAt": row["createdAt"]}
+    with db.connect() as con:
+        r = db.update(con, ref_id, data.model_dump())
+    if not r:
+        raise HTTPException(404, NOT_FOUND)
+    return r
 
 
 @app.delete("/api/referenzen/{ref_id}", status_code=204)
 def delete_referenz(ref_id: str):
-    with connect() as con:
+    with db.connect() as con:
         cur = con.execute("DELETE FROM referenzen WHERE id = ?", (ref_id,))
     if cur.rowcount == 0:
-        raise HTTPException(404, "Referenz nicht gefunden")
+        raise HTTPException(404, NOT_FOUND)
     return Response(status_code=204)
 
 
+# ---------- Word-Steckbriefe ----------
+@app.get("/api/referenzen/{ref_id}/steckbrief.docx")
+def steckbrief_word(ref_id: str):
+    """Eine Referenz als Word-Datei (Steckbrief)."""
+    from .steckbrief_docx import steckbrief_docx
+
+    r = get_referenz(ref_id)
+    return word_response(steckbrief_docx(r, *zeitraum_volumen(r)), f"{r.get('refnr') or 'Referenz'}-{slug(r['name'])}.docx")
+
+
+@app.post("/api/steckbriefe.docx")
+def steckbriefe_word(data: AuswahlIn):
+    """Mehrere Referenzen (z. B. die gemerkten) in einer Word-Datei, ein Steckbrief je Seite."""
+    from .steckbrief_docx import steckbriefe_docx
+
+    with db.connect() as con:
+        refs = [r for rid in dict.fromkeys(data.ids) if (r := db.fetch_one(con, rid))]
+    if not refs:
+        raise HTTPException(404, "Keine der gemerkten Referenzen gefunden")
+    refs.sort(key=lambda r: r.get("refnr") or "")
+    return word_response(steckbriefe_docx([(r, *zeitraum_volumen(r)) for r in refs]),
+                         f"hornet-arc-steckbriefe-{datetime.now():%Y-%m-%d}.docx")
+
+
+# ---------- Datenpflege ----------
+@app.get("/api/pflege/abteilungen")
+def abteilungen():
+    """Alle verwendeten Abteilungskürzel mit der Zahl der Referenzen."""
+    with db.connect() as con:
+        rows = con.execute("SELECT abteilung, COUNT(*) FROM referenzen GROUP BY abteilung ORDER BY abteilung").fetchall()
+    return [{"kuerzel": a, "anzahl": n} for a, n in rows]
+
+
+@app.post("/api/pflege/abteilung-umbenennen")
+def abteilung_umbenennen(data: UmbenennenIn):
+    """Ein Abteilungskürzel in allen Referenzen umbenennen (z. B. nach einer Umorganisation)."""
+    neu = data.neu.strip()
+    if not neu:
+        raise HTTPException(422, "Das neue Kürzel darf nicht leer sein.")
+    with db.connect() as con:
+        n = con.execute("UPDATE referenzen SET abteilung = ?, updatedAt = ? WHERE abteilung = ?",
+                        (neu, db.now(), data.alt)).rowcount
+    return {"geaendert": n}
+
+
+# ---------- Import und Export ----------
 @app.post("/api/import")
 def import_referenzen(items: list[dict]):
     """Importiert eine Liste von Referenzen (Format wie der JSON-Export)."""
     ok, fehler = 0, []
-    with connect() as con:
+    with db.connect() as con:
         for i, raw in enumerate(items):
             try:
-                _insert(con, ReferenzIn(**{k: raw.get(k) for k in ReferenzIn.model_fields if k in raw}), raw.get("createdAt"))
+                data = ReferenzIn(**{k: raw.get(k) for k in ReferenzIn.model_fields if k in raw})
+                db.insert(con, data.model_dump(), raw.get("createdAt"))
                 ok += 1
             except Exception as e:  # noqa: BLE001
                 fehler.append({"index": i, "fehler": str(e)})
     return {"importiert": ok, "fehler": fehler}
 
 
-EXPORT_COLS = [("name", "Projektname"), ("kunde", "Auftraggeber"), ("von", "Von"), ("bis", "Bis"), ("laufend", "Laufend"),
-               ("volumenWert", "Volumen"), ("volumenEinheit", "Einheit"), ("beschreibung", "Projektbeschreibung"),
-               ("situation", "Ausgangssituation"), ("herausforderungen", "Herausforderungen"), ("loesung", "Lösung"), ("sonstiges", "Sonstiges")]
-
-
 @app.get("/api/export.csv")
 def export_csv():
-    buf = io.StringIO()
-    w = csv.writer(buf, delimiter=";")
-    w.writerow([c[1] for c in EXPORT_COLS])
-    for r in list_referenzen(None, None):
-        w.writerow([("ja" if r[k] else "nein") if k == "laufend" else str(r[k]).replace(".", ",") if k == "volumenWert" else r[k] for k, _ in EXPORT_COLS])
-    name = f"projektreferenzen-{datetime.now():%Y-%m-%d}.csv"
-    return Response("﻿" + buf.getvalue(), media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    with db.connect() as con:
+        return csv_response(db.fetch_all(con))
 
 
 @app.get("/api/export.json")
 def export_json():
-    data = [{k: v for k, v in r.items() if k != "id"} for r in list_referenzen(None, None)]
-    name = f"projektreferenzen-{datetime.now():%Y-%m-%d}.json"
-    return Response(json.dumps(data, ensure_ascii=False, indent=2), media_type="application/json",
-                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    with db.connect() as con:
+        return json_response(db.fetch_all(con))
 
 
 # ---------- Oberfläche ----------
-app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/", include_in_schema=False)
 def index():
-    return FileResponse(BASE_DIR / "static" / "index.html")
+    return FileResponse(STATIC_DIR / "index.html")
