@@ -47,6 +47,11 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="hornet-ARC Projektreferenzen", version=__version__, lifespan=lifespan)
 
+# Unterpfad, unter dem hornet-ARC hinter einem Reverse-Proxy/Ingress läuft (z. B. "/hornet").
+# Anfragen mit diesem Präfix werden auf "/" abgebildet; ohne Präfix funktioniert alles wie bisher.
+ROOT_PATH = "/" + os.environ.get("HORNET_ROOT_PATH", "").strip("/")
+ROOT_PATH = "" if ROOT_PATH == "/" else ROOT_PATH
+
 
 @app.middleware("http")
 async def no_stale_static(request: Request, call_next):
@@ -55,6 +60,33 @@ async def no_stale_static(request: Request, call_next):
     if request.url.path == "/" or request.url.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-cache"
     return response
+
+
+class RootPathMiddleware:
+    """Entfernt ROOT_PATH vom Anfangspfad, damit der Dienst unter /hornet/... wie unter /... antwortet."""
+
+    def __init__(self, app, prefix: str):
+        self.app, self.prefix = app, prefix
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and self.prefix:
+            path = scope["path"]
+            if path == self.prefix:  # /hornet -> /hornet/, sonst stimmen die relativen Links nicht
+                query = scope.get("query_string", b"").decode()
+                target = self.prefix + "/" + ("?" + query if query else "")
+                await send({"type": "http.response.start", "status": 307,
+                            "headers": [(b"location", target.encode()), (b"content-length", b"0")]})
+                await send({"type": "http.response.body", "body": b""})
+                return
+            if path.startswith(self.prefix + "/"):
+                scope = dict(scope, path=path[len(self.prefix):])
+                if scope.get("raw_path"):
+                    scope["raw_path"] = scope["raw_path"][len(self.prefix):]
+        await self.app(scope, receive, send)
+
+
+# Zuletzt hinzugefügt = läuft zuerst, also vor no_stale_static und dem Routing.
+app.add_middleware(RootPathMiddleware, prefix=ROOT_PATH)
 
 
 # ---------- Status ----------

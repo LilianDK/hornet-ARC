@@ -27,8 +27,8 @@ body {
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: var(--accent); opacity: var(--meadow-opacity);
-  -webkit-mask: url("/static/meadow.svg") center bottom / cover no-repeat;
-  mask: url("/static/meadow.svg") center bottom / cover no-repeat;
+  -webkit-mask: url("../meadow.svg") center bottom / cover no-repeat;
+  mask: url("../meadow.svg") center bottom / cover no-repeat;
 }
 .wrap { padding-inline: var(--page-pad-x); display: grid; gap: var(--page-gap) }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0 }
@@ -229,8 +229,8 @@ h2 .neu { font-size: var(--fs-2xs); vertical-align: 5px }
 .panel::before {
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: var(--accent); opacity: var(--meadow-opacity-panel);
-  -webkit-mask: url("/static/meadow.svg") center bottom / cover no-repeat;
-  mask: url("/static/meadow.svg") center bottom / cover no-repeat;
+  -webkit-mask: url("../meadow.svg") center bottom / cover no-repeat;
+  mask: url("../meadow.svg") center bottom / cover no-repeat;
 }
 .panel > * { position: relative; z-index: 1 }
 /* Kopfzeile im Stil der Leiste oben */

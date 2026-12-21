@@ -418,7 +418,7 @@ function initReleaseNotes() {
     e.stopPropagation();
     if (!box.hidden) return close();
     if (!box.dataset.loaded) {
-      try { const r = await fetch("/static/release-notes.html", { cache: "no-store" }); box.innerHTML = r.ok ? await r.text() : "<p>Keine Release notes gefunden.</p>"; }
+      try { const r = await fetch("static/release-notes.html", { cache: "no-store" }); box.innerHTML = r.ok ? await r.text() : "<p>Keine Release notes gefunden.</p>"; }
       catch { box.textContent = "Release notes konnten nicht geladen werden."; }
       box.dataset.loaded = "1";
     }
