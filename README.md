@@ -181,3 +181,11 @@ Interaktive Doku: `<Adresse aus der Konsole>/docs`, z.B. http://127.0.0.1:38471/
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).
+
+## Kubernetes / Argo CD
+
+Das Helm-Chart liegt unter `charts/hornet-arc` und nutzt das Image `schiggyldk/hornet-arc`
+(Port 38471, SQLite unter `/data` auf einem PersistentVolumeClaim, Standard 1 Gi).
+
+In Argo CD: Repository `https://github.com/LilianDK/hornet-ARC.git`, Revision `main`,
+Pfad `charts/hornet-arc`. Fertige Application: `kubectl apply -n argocd -f argocd/hornet-arc.yaml`.

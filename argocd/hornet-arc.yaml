@@ -1,0 +1,26 @@
+# Argo-CD-Application für hornet-ARC.
+# Anwenden: kubectl apply -n argocd -f argocd/hornet-arc.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hornet-arc
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/LilianDK/hornet-ARC.git
+    targetRevision: main
+    path: charts/hornet-arc
+    helm:
+      valuesObject:
+        env:
+          HORNET_LLM: "0"   # auf "1" stellen, sobald ein LLM im Cluster erreichbar ist
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hornet-arc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

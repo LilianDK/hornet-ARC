@@ -1,0 +1,71 @@
+image:
+  repository: schiggyldk/hornet-arc
+  # Leer = appVersion aus Chart.yaml
+  tag: ""
+  # Bei "latest" immer neu ziehen; mit fester Version auf IfNotPresent stellen
+  pullPolicy: Always
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# SQLite verträgt nur einen Schreiber: bei 1 Replik bleiben.
+replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 38471
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: hornet-arc.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Persistentes Volume für /data (SQLite-Datei referenzen.db)
+persistence:
+  enabled: true
+  # Leer = Standard-StorageClass des Clusters
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 1Gi
+  # Vorhandenen PVC verwenden statt einen neuen anzulegen
+  existingClaim: ""
+
+# Umgebungsvariablen der App (siehe .env.example)
+env:
+  HORNET_LLM: "1"
+  HORNET_LLM_URL: "http://ollama:11434"
+  HORNET_LLM_MODEL: "gemma4"
+  HORNET_LLM_TIMEOUT: "120"
+  HORNET_DEMO: "1"
+
+# Geheime Werte (z. B. HORNET_LLM_API_KEY, LANGFUSE_*) aus einem vorhandenen Secret
+existingSecret: ""
+
+resources: {}
+#  requests:
+#    cpu: 100m
+#    memory: 256Mi
+#  limits:
+#    memory: 512Mi
+
+podSecurityContext:
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  runAsNonRoot: true
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
