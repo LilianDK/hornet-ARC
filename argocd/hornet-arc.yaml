@@ -13,6 +13,7 @@ spec:
     path: charts/hornet-arc
     helm:
       valuesObject:
+        basePath: /hornet   # erreichbar unter https://<host>/hornet/
         env:
           HORNET_LLM: "0"   # auf "1" stellen, sobald ein LLM im Cluster erreichbar ist
   destination:

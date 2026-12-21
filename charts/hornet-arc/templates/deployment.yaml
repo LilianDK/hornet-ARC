@@ -36,6 +36,8 @@ spec:
           env:
             - name: HORNET_DB
               value: /data/referenzen.db
+            - name: HORNET_ROOT_PATH
+              value: {{ .Values.basePath | quote }}
             {{- range $k, $v := .Values.env }}
             - name: {{ $k }}
               value: {{ $v | quote }}

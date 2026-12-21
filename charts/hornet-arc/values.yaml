@@ -9,6 +9,10 @@ imagePullSecrets: []
 nameOverride: ""
 fullnameOverride: ""
 
+# Unterpfad hinter Ingress/Reverse-Proxy, z. B. "/hornet" für https://host/hornet/.
+# Die App nimmt Anfragen mit und ohne diesen Präfix an; der Proxy muss ihn also nicht abschneiden.
+basePath: ""
+
 # SQLite verträgt nur einen Schreiber: bei 1 Replik bleiben.
 replicaCount: 1
 

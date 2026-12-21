@@ -189,3 +189,6 @@ Das Helm-Chart liegt unter `charts/hornet-arc` und nutzt das Image `schiggyldk/h
 
 In Argo CD: Repository `https://github.com/LilianDK/hornet-ARC.git`, Revision `main`,
 Pfad `charts/hornet-arc`. Fertige Application: `kubectl apply -n argocd -f argocd/hornet-arc.yaml`.
+
+Läuft die App unter einem Unterpfad (z. B. `https://host/hornet/`), `basePath: /hornet` setzen
+(oder `HORNET_ROOT_PATH=/hornet`). Der Proxy darf den Präfix abschneiden oder weiterreichen.
