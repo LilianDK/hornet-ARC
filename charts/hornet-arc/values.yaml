@@ -7,7 +7,8 @@ image:
 
 imagePullSecrets: []
 nameOverride: ""
-fullnameOverride: ""
+# Fester Name, auf den die HTTPRoute im app-portal zeigt (backendRef hornet-arc-hornet-arc:80)
+fullnameOverride: "hornet-arc-hornet-arc"
 
 # Unterpfad hinter Ingress/Reverse-Proxy, z. B. "/hornet" für https://host/hornet/.
 # Die App nimmt Anfragen mit und ohne diesen Präfix an; der Proxy muss ihn also nicht abschneiden.
@@ -18,7 +19,8 @@ replicaCount: 1
 
 service:
   type: ClusterIP
-  port: 38471
+  # Port des Service (die App selbst lauscht immer auf 38471)
+  port: 80
 
 ingress:
   enabled: false
