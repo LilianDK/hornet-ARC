@@ -1,4 +1,5 @@
 # Baut das Docker-Image bei jedem Push auf main und schiebt es nach Docker Hub.
+# Dazu entsteht die SBOM (Stückliste aller enthaltenen Pakete), siehe README, Abschnitt "SBOM".
 # Benötigt das Repository-Secret DOCKERHUB_TOKEN (Docker Hub > Account Settings > Personal access tokens, Read & Write).
 name: Docker-Image
 
@@ -12,6 +13,7 @@ permissions:
 
 env:
   IMAGE: schiggyldk/hornet-arc
+  SYFT_IMAGE: anchore/syft:v1.58.0
 
 jobs:
   build-push:
@@ -27,11 +29,29 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - uses: docker/build-push-action@v6
+        id: build
         with:
           context: .
           push: true
+          sbom: true  # hängt die SBOM (SPDX) direkt an das Image
           tags: |
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:sha-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Dieselbe Stückliste als CycloneDX-Datei, gelesen aus genau dem eben veröffentlichten Image
+      - name: SBOM erzeugen
+        run: |
+          docker pull "$IMAGE@${{ steps.build.outputs.digest }}"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" \
+            -e SYFT_FILE_METADATA_SELECTION=none -e SYFT_CHECK_FOR_APP_UPDATE=false "$SYFT_IMAGE" \
+            "docker:$IMAGE@${{ steps.build.outputs.digest }}" \
+            --source-name hornet-arc --source-version "${{ github.sha }}" \
+            -o cyclonedx-json=/out/hornet-arc.cdx.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: hornet-arc.cdx.json
+          if-no-files-found: error

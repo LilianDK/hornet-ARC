@@ -179,6 +179,20 @@ Interaktive Doku: `<Adresse aus der Konsole>/docs`, z.B. http://127.0.0.1:38471/
 | POST | `/api/dokument-auslesen` | Formularwerte aus PDF/Word vorschlagen |
 | POST | `/api/korrektur` | Text durch das lokale LLM korrigieren |
 
+## SBOM (Stückliste der Abhängigkeiten)
+
+Die SBOM listet alle Pakete im Docker-Image mit Version und Lizenz: Python-Pakete samt indirekten Abhängigkeiten und die Debian-Pakete des Basis-Images. Die GitHub Action erzeugt sie bei jedem Merge auf `main` neu aus dem veröffentlichten Image, sie passt also immer zum ausgelieferten Stand.
+
+- **CycloneDX-Datei:** auf GitHub unter Actions > Docker-Image > jeweiliger Lauf > Artifacts > `sbom`
+- **Am Image selbst (SPDX):** `docker buildx imagetools inspect schiggyldk/hornet-arc:latest --format "{{ json .SBOM }}"`
+
+Selbst erzeugen (PowerShell, Docker muss laufen):
+
+```powershell
+docker pull schiggyldk/hornet-arc:latest
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "${PWD}:/out" -e SYFT_FILE_METADATA_SELECTION=none anchore/syft:v1.58.0 docker:schiggyldk/hornet-arc:latest --source-name hornet-arc -o cyclonedx-json=/out/hornet-arc.cdx.json
+```
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).
