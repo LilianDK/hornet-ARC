@@ -6,7 +6,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from .labels import KEIN_KRITIS, KLASSIFIZIERUNGEN, KRITIS, MONTH, STANDARD_KLASSIFIZIERUNG, THEMEN
+from .labels import KEIN_KRITIS, KLASSIFIZIERUNGEN, KRITIS, MAX_LAENGE, MONTH, STANDARD_KLASSIFIZIERUNG, THEMEN
 
 KritisT = Literal[KRITIS]
 ThemaT = Literal[THEMEN]
@@ -27,8 +27,8 @@ def _end(m: str) -> str:
 
 
 class ReferenzIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    kunde: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=MAX_LAENGE["name"])
+    kunde: str = Field(min_length=1, max_length=MAX_LAENGE["kunde"])
     von: str
     bis: str = ""
     laufend: bool = False
@@ -38,13 +38,13 @@ class ReferenzIn(BaseModel):
     volumenWert: Optional[float] = Field(default=None, ge=0, exclude=True)
     volumenEinheit: Optional[Literal["PT", "EUR"]] = Field(default=None, exclude=True)
     klassifizierung: KlassifizierungT = STANDARD_KLASSIFIZIERUNG
-    beschreibung: str = Field(min_length=1, max_length=1500)
-    situation: str = Field(default="", max_length=8000)
-    herausforderungen: str = Field(default="", max_length=8000)
-    loesung: str = Field(default="", max_length=8000)
-    sonstiges: str = Field(default="", max_length=8000)
-    abteilung: str = Field(default="", max_length=40)     # Abteilungskürzel, im Formular Pflicht
-    sharepoint: str = Field(default="", max_length=2000)  # Link zum SharePoint
+    beschreibung: str = Field(min_length=1, max_length=MAX_LAENGE["beschreibung"])
+    situation: str = Field(default="", max_length=MAX_LAENGE["situation"])
+    herausforderungen: str = Field(default="", max_length=MAX_LAENGE["herausforderungen"])
+    loesung: str = Field(default="", max_length=MAX_LAENGE["loesung"])
+    sonstiges: str = Field(default="", max_length=MAX_LAENGE["sonstiges"])
+    abteilung: str = Field(default="", max_length=MAX_LAENGE["abteilung"])     # Abteilungskürzel, im Formular Pflicht
+    sharepoint: str = Field(default="", max_length=MAX_LAENGE["sharepoint"])  # Link zum SharePoint
     kritis: KritisT = KEIN_KRITIS
     themen: list[ThemaT] = Field(default_factory=list)
 
@@ -94,8 +94,8 @@ class DokumentIn(BaseModel):
 
 
 class UmbenennenIn(BaseModel):
-    alt: str = Field(max_length=40)
-    neu: str = Field(min_length=1, max_length=40)
+    alt: str = Field(max_length=MAX_LAENGE["abteilung"])
+    neu: str = Field(min_length=1, max_length=MAX_LAENGE["abteilung"])
 
 
 class AuswahlIn(BaseModel):

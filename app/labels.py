@@ -18,3 +18,7 @@ STANDARD_KLASSIFIZIERUNG = "Intern"
 
 # Monatsangabe "JJJJ-MM" oder nur ein Jahr "JJJJ"
 MONTH = re.compile(r"^\d{4}(-(0[1-9]|1[0-2]))?$")
+
+# Höchstlängen der Textfelder. Die Eingabefelder in app/static/index.html haben dieselben Grenzen (maxlength).
+MAX_LAENGE = {"name": 200, "kunde": 200, "beschreibung": 1500, "situation": 8000, "herausforderungen": 8000,
+              "loesung": 8000, "sonstiges": 8000, "abteilung": 40, "sharepoint": 2000}

@@ -3,10 +3,14 @@
 All clients and projects are invented ("(fiktiv)"). Missing ones are added once per DEMO_VERSION,
 unless HORNET_DEMO=0 is set. "angelegt" is the creation date, so only some carry the "Neu" label.
 """
-import random as _random
+import random
 import re
 
-DEMO_REFERENZEN = [
+DEMO_VERSION = 2               # erhöhen, wenn Beispielreferenzen dazukommen (siehe seed.py)
+DEMO_PREFIX = "DUMMY "         # steht vor jedem Projektnamen
+MARKER = "Beispieldatensatz"   # steht im Feld "sonstiges" jeder Beispielreferenz
+
+_HANDGESCHRIEBEN = [
     {
         "name": "Digitale Antragsstrecke für Fördermittel",
         "kunde": "Landesamt Musterland (fiktiv)",
@@ -16,7 +20,6 @@ DEMO_REFERENZEN = [
         "situation": "Anträge kamen als PDF per E-Mail und wurden manuell erfasst.",
         "herausforderungen": "Viele Förderprogramme mit unterschiedlichen Regeln; strenge Vorgaben zu Barrierefreiheit und Datenschutz.",
         "loesung": "Modulare Antragsstrecke mit regelbasierten Formularen, Anbindung an die bestehende Fachanwendung und automatischer Vollständigkeitsprüfung.",
-        "sonstiges": "Beispieldatensatz",
         "angelegt": "2026-11-20",
         "abteilung": "DIG-ÖV",
         "kritis": "Staat und Verwaltung",
@@ -32,7 +35,6 @@ DEMO_REFERENZEN = [
         "situation": "Das Altsystem war nicht mehr wartbar, Wissen lag bei wenigen Personen.",
         "herausforderungen": "Migration im laufenden Betrieb ohne Stillstand der Lager; schlechte Datenqualität im Altsystem.",
         "loesung": "Schrittweise Migration je Standort, Datenbereinigung vorab und Parallelbetrieb mit täglichem Abgleich.",
-        "sonstiges": "Beispieldatensatz",
         "angelegt": "2026-08-03",
         "abteilung": "SWE-3",
         "kritis": "Transport und Verkehr",
@@ -48,7 +50,6 @@ DEMO_REFERENZEN = [
         "situation": "Neue gesetzliche Anforderungen an kritische Infrastrukturen.",
         "herausforderungen": "Tests nur in engen Wartungsfenstern möglich; viele Schnittstellen zu Drittsystemen.",
         "loesung": "Testumgebung als Abbild der Produktion, priorisierter Maßnahmenkatalog und Begleitung der Umsetzung.",
-        "sonstiges": "Beispieldatensatz",
         "angelegt": "2026-12-02",
         "abteilung": "ISEC",
         "kritis": "Energie",
@@ -64,7 +65,6 @@ DEMO_REFERENZEN = [
         "situation": "Jedes Werk speicherte Messdaten in eigenen Tabellen und Formaten.",
         "herausforderungen": "Heterogene Maschinen und Protokolle; hohe Datenmengen.",
         "loesung": "Einheitliches Datenmodell, automatisierte Datenstrecken und Dashboards für die Qualitätssicherung.",
-        "sonstiges": "Beispieldatensatz",
         "angelegt": "2026-04-15",
         "abteilung": "DATA",
         "kritis": "Kein KRITIS",
@@ -80,7 +80,6 @@ DEMO_REFERENZEN = [
         "situation": "Akten wurden überwiegend in Papierform geführt.",
         "herausforderungen": "Hohe Anforderungen an Vertraulichkeit; Akzeptanz bei den Mitarbeitenden.",
         "loesung": "Pilot mit einem Team, Schulungen und schrittweise Ausweitung auf alle Standorte.",
-        "sonstiges": "Beispieldatensatz",
         "angelegt": "2026-09-28",
         "abteilung": "SWE-1",
         "kritis": "Kein KRITIS",
@@ -96,7 +95,6 @@ DEMO_REFERENZEN = [
         "situation": "Übungen waren aufwendig und nur selten möglich.",
         "herausforderungen": "Realistische Szenarien bei begrenzter Rechenleistung vor Ort.",
         "loesung": "Szenario-Editor, wiederverwendbare Bausteine und Auswertung jeder Übung.",
-        "sonstiges": "Beispieldatensatz",
         "angelegt": "2026-06-10",
         "abteilung": "SIM",
         "kritis": "Gesundheit",
@@ -112,7 +110,6 @@ DEMO_REFERENZEN = [
         "situation": "Mitarbeitende fanden Regelungen in hunderten Dokumenten nur schwer.",
         "herausforderungen": "Keine Nutzung externer Cloud-Dienste erlaubt.",
         "loesung": "Lokal betriebenes Sprachmodell mit Quellenangaben und Rechteprüfung je Dokument.",
-        "sonstiges": "Beispieldatensatz",
         "angelegt": "2026-12-15",
         "abteilung": "TAI",
         "kritis": "Finanz- und Versicherungswesen",
@@ -121,8 +118,6 @@ DEMO_REFERENZEN = [
     },
 ]
 
-
-DEMO_VERSION = 2
 
 # ---------- further generated sample references (deterministic, all invented) ----------
 
@@ -211,7 +206,7 @@ _KLASSEN = ["Öffentlich", "Intern", "Intern", "Intern", "Vertraulich", "Vertrau
 
 
 def _generate(n: int) -> list[dict]:
-    rnd = _random.Random(4711)
+    rnd = random.Random(4711)
     themen_alle = list(_VORHABEN)
     out, seen = [], set()
     while len(out) < n:
@@ -245,13 +240,10 @@ def _generate(n: int) -> list[dict]:
         out.append({
             "name": name, "kunde": f"{kunde} (fiktiv)", "von": von, "bis": bis, "laufend": laufend, **vol,
             "beschreibung": beschr, "situation": sit, "herausforderungen": her, "loesung": loe,
-            "sonstiges": "Beispieldatensatz", "angelegt": angelegt,
+            "angelegt": angelegt,
             "abteilung": rnd.choice(_QUELLEN), "kritis": sektor, "themen": themen, "klassifizierung": rnd.choice(_KLASSEN),
         })
     return out
-
-
-DEMO_REFERENZEN = DEMO_REFERENZEN + _generate(93)
 
 
 def _slug(text: str) -> str:
@@ -259,13 +251,10 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:60]
 
 
-# fictional SharePoint links (the domain sharepoint.example does not exist)
-for _d in DEMO_REFERENZEN:
-    _d.setdefault("sharepoint", f"https://sharepoint.example/sites/projektreferenzen/{_slug(_d['name'])}")
+def _complete(d: dict) -> dict:
+    """Adds what all sample references share: "DUMMY" in the name, the marker and a fictional SharePoint link."""
+    return {"sharepoint": f"https://sharepoint.example/sites/projektreferenzen/{_slug(d['name'])}",  # domain does not exist
+            **d, "name": DEMO_PREFIX + d["name"], "sonstiges": MARKER}
 
 
-# every sample reference is marked "DUMMY" in its project name
-DEMO_PREFIX = "DUMMY "
-for _d in DEMO_REFERENZEN:
-    if not _d["name"].startswith(DEMO_PREFIX):
-        _d["name"] = DEMO_PREFIX + _d["name"]
+DEMO_REFERENZEN = [_complete(d) for d in _HANDGESCHRIEBEN + _generate(93)]

@@ -9,12 +9,11 @@ import json
 import zipfile
 from xml.etree import ElementTree
 
-from .labels import KRITIS, MONTH, THEMEN
+from .labels import KRITIS, MAX_LAENGE, MONTH, THEMEN
 from .llm import generate
 
 MAX_CHARS = 24000  # text sent to the LLM
 TEXT_KEYS = ("name", "kunde", "beschreibung", "situation", "herausforderungen", "loesung", "sonstiges", "abteilung")
-LIMITS = {"name": 200, "kunde": 200, "beschreibung": 1500, "abteilung": 40}
 
 PROMPT = """Lies das folgende Dokument über ein Projekt und fülle daraus einen Steckbrief für eine Projektreferenz.
 Antworte ausschließlich mit einem JSON-Objekt mit genau diesen Schlüsseln:
@@ -84,7 +83,8 @@ def dokument_text(dateiname: str, data: bytes) -> str:
 def felder_aus_dokument(dateiname: str, data: bytes) -> dict | None:
     """Form values suggested by the LLM, or None if no LLM is reachable."""
     text = dokument_text(dateiname, data)[:MAX_CHARS]
-    answer = generate(PROMPT.format(text=text, kritis=", ".join(KRITIS), themen=", ".join(THEMEN)), json_mode=True, name="dokument-auslesen")
+    prompt = PROMPT.format(text=text, kritis=", ".join(KRITIS), themen=", ".join(THEMEN))
+    answer = generate(prompt, json_mode=True, name="dokument-auslesen")
     if answer is None:
         return None
     try:
@@ -101,7 +101,7 @@ def bereinige(raw: dict) -> dict:
     for k in TEXT_KEYS:
         v = raw.get(k)
         if isinstance(v, str) and v.strip():
-            out[k] = v.strip()[: LIMITS.get(k, 8000)]
+            out[k] = v.strip()[: MAX_LAENGE[k]]
     for k in ("von", "bis"):
         v = str(raw.get(k) or "").strip()
         if MONTH.match(v):

@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 from .db import connect, get_meta, insert, set_meta
-from .demo_data import DEMO_PREFIX, DEMO_REFERENZEN, DEMO_VERSION
+from .demo_data import DEMO_PREFIX, DEMO_REFERENZEN, DEMO_VERSION, MARKER
+from .labels import KEIN_KRITIS, STANDARD_KLASSIFIZIERUNG
 from .models import ReferenzIn
-
-MARKER = "Beispieldatensatz"  # steht im Feld "sonstiges" jeder Beispielreferenz
 
 # Felder, die bei früher gespeicherten Beispielreferenzen nachgetragen werden, solange sie noch den Standardwert haben
 _NACHTRAGEN = (
-    ("klassifizierung", "Intern"),
+    ("klassifizierung", STANDARD_KLASSIFIZIERUNG),
     ("abteilung", ""),
     ("sharepoint", ""),
 )
@@ -20,8 +19,8 @@ def _update_demo_labels(con) -> None:
     for d in DEMO_REFERENZEN:
         con.execute(
             "UPDATE referenzen SET kritis = ?, themen = ? WHERE name = ? AND sonstiges = ? "
-            "AND kritis = 'Kein KRITIS' AND themen = ''",
-            (d["kritis"], "; ".join(d["themen"]), d["name"], MARKER))
+            "AND kritis = ? AND themen = ''",
+            (d["kritis"], "; ".join(d["themen"]), d["name"], MARKER, KEIN_KRITIS))
         for feld, standard in _NACHTRAGEN:
             if d.get(feld):
                 con.execute(f"UPDATE referenzen SET {feld} = ? WHERE name = ? AND sonstiges = ? AND {feld} = ?",

@@ -12,6 +12,13 @@
    ===================================================================== */
 
 /* ---------- Grundlagen ---------- */
+/* Bausteine des Glas-Looks, zusammengesetzt aus den Werten in theme.css */
+:root {
+  --glass-fill: linear-gradient(160deg, var(--glass-shine) 0%, transparent 45%), var(--glass);
+  --glass-filter: blur(var(--glass-blur));
+  --glass-filter-strong: var(--glass-filter) saturate(140%);
+  --glass-shadow-edge: var(--glass-shadow), inset 0 1px 0 var(--glass-shine);
+}
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 img { max-width: 100% }
@@ -24,12 +31,12 @@ body {
   padding-block: var(--page-pad-top) var(--page-pad-bottom);
 }
 /* Dezenter Hintergrund: Blumenwiese mit Roboter-Hornissen (meadow.svg als Maske, Farbe folgt dem Schema) */
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: var(--accent); opacity: var(--meadow-opacity);
+body::before, .panel::before {
+  content: ""; inset: 0; pointer-events: none; background: var(--accent);
   -webkit-mask: url("../meadow.svg") center bottom / cover no-repeat;
   mask: url("../meadow.svg") center bottom / cover no-repeat;
 }
+body::before { position: fixed; z-index: -1; opacity: var(--meadow-opacity) }
 .wrap { padding-inline: var(--page-pad-x); display: grid; gap: var(--page-gap) }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0 }
 button, input, select, textarea { font: inherit; color: inherit }
@@ -109,8 +116,8 @@ a.btn { text-decoration: none; color: inherit }
   height: var(--chip-height); max-width: 260px; padding: 0 12px;
   border: 1px solid var(--glass-edge); border-radius: var(--radius-chip);
   font-size: var(--text-chip); color: var(--ink); cursor: pointer;
-  background: linear-gradient(160deg, var(--glass-shine) 0%, transparent 45%), var(--glass);
-  -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur));
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
 }
 .chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 600 }
 .chipreset { height: var(--chip-height); font-size: var(--text-chip); color: var(--accent) }
@@ -225,13 +232,7 @@ h2 .neu { font-size: var(--fs-2xs); vertical-align: 5px }
   background: var(--bg); border-left: 1px solid var(--glass-edge); box-shadow: var(--panel-shadow);
 }
 #panel { width: var(--panel-width) }
-/* Blumenwiese auch im Panel */
-.panel::before {
-  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background: var(--accent); opacity: var(--meadow-opacity-panel);
-  -webkit-mask: url("../meadow.svg") center bottom / cover no-repeat;
-  mask: url("../meadow.svg") center bottom / cover no-repeat;
-}
+.panel::before { position: absolute; z-index: 0; opacity: var(--meadow-opacity-panel) }
 .panel > * { position: relative; z-index: 1 }
 /* Kopfzeile im Stil der Leiste oben */
 .panel .ph {
@@ -250,8 +251,8 @@ h2 .neu { font-size: var(--fs-2xs); vertical-align: 5px }
   padding: var(--panel-foot-pad-y) max(var(--panel-pad-x), env(safe-area-inset-right, 0px))
            calc(var(--panel-foot-pad-y) + env(safe-area-inset-bottom, 0px)) var(--panel-pad-x);
   border-top: 1px solid var(--glass-edge);
-  background: linear-gradient(160deg, var(--glass-shine) 0%, transparent 45%), var(--glass);
-  -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur));
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
 }
 .pf .hint { margin-right: auto }
 /* Inhalt (scrollt) */
@@ -265,9 +266,9 @@ h2 .neu { font-size: var(--fs-2xs); vertical-align: 5px }
 .group {
   display: grid; gap: var(--group-gap); padding: var(--group-pad);
   border: 1px solid var(--glass-edge); border-radius: var(--radius);
-  background: linear-gradient(160deg, var(--glass-shine) 0%, transparent 45%), var(--glass);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-shine);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shadow-edge);
+  -webkit-backdrop-filter: var(--glass-filter-strong); backdrop-filter: var(--glass-filter-strong);
 }
 /* Aufklapp-Button (all: unset muss vor .group-title stehen, damit dessen Schrift gilt) */
 .gt-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%; cursor: pointer }
@@ -287,9 +288,8 @@ h2 .neu { font-size: var(--fs-2xs); vertical-align: 5px }
 .line > .field[data-f="abteilung"] { width: var(--field-width-quelle) }
 .line > .field[data-f="klassifizierung"] { width: var(--field-width-klasse) }
 .line > .field[data-f="kritis"] { width: var(--field-width-kritis) }
-.line > .field[data-f="kunde"], .line > .field[data-f="themen"] { flex: 1 1 320px }
+.line > .field[data-f="themen"] { flex: 1 1 320px }
 .line > .field[data-f="themen"] .checks { min-height: 42px; align-items: center }
-.line > .zr { flex: 0 1 auto }
 .zrrow { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end }
 .zrrow > .field { width: var(--field-width-datum) }
 .zrrow > .check { flex: 0 0 auto; min-height: 42px; display: flex; align-items: center; white-space: nowrap }
@@ -297,7 +297,7 @@ h2 .neu { font-size: var(--fs-2xs); vertical-align: 5px }
 .field { position: relative; display: grid; gap: var(--field-gap); min-width: 0 }
 .field label, .field .lbl { font-weight: 600; font-size: var(--text-label) }
 .field .lbl .hint { font-weight: 400 }
-.field input[type=text], .field input[type=url], .field input[type=month], .field input[type=number], .field textarea, .field select {
+.field input[type=text], .field input[type=url], .field input[type=number], .field textarea, .field select {
   width: 100%; padding: var(--input-pad); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
 }
 .panel .field input:focus, .panel .field textarea:focus, .panel .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none }
@@ -373,9 +373,9 @@ h2 .neu { font-size: var(--fs-2xs); vertical-align: 5px }
 
 /* ---------- Glas-Look: halbtransparente Karten mit Unschärfe, hellem Rand und leichtem Glanz ---------- */
 .list, .detail, .search input, .btn:not(.primary):not(.danger):not(.ghost) {
-  background: linear-gradient(160deg, var(--glass-shine) 0%, transparent 45%), var(--glass);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%);
-  border-color: var(--glass-edge); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-shine);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-filter-strong); backdrop-filter: var(--glass-filter-strong);
+  border-color: var(--glass-edge); box-shadow: var(--glass-shadow-edge);
 }
 /* Buttons in der Leiste oben: durchsichtig mit hellem Rand */
 .appbar .btn.btn:not(.primary):not(.danger):not(.ghost) {

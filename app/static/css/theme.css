@@ -108,7 +108,7 @@
   --field-width-pt: 150px;                     /* Formular: Volumen PT */
   --field-width-eur: 190px;                    /* Formular: Volumen EUR */
   /* Umbruchpunkte (Handy/Tablet) lassen sich in CSS nicht als Variable setzen.
-     Sie stehen in app.css als @media (max-width: 820px), 600px, 560px und 480px. */
+     Sie stehen in app.css als @media (max-width: 1100px), 820px, 600px und 560px. */
 
   /* ---------- 6. Effekte ---------- */
   --glass-blur: 14px;                          /* Unschärfe hinter den Glas-Karten (0px = aus) */
