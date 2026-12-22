@@ -3,7 +3,7 @@
 <defs>
   <path id="l" d="M32,36 C41,36 44.5,41 43,47 C41.5,53 36,57 32,62.5 C28,57 22.5,53 21,47 C19.5,41 23,36 32,36 Z"/>
   <clipPath id="leib"><use href="#l"/></clipPath>
-  <radialGradient id="schein" cx="32" cy="46" r="18" gradientUnits="userSpaceOnUse"><stop offset=".4" stop-color="#ffb01f" stop-opacity=".5"/><stop offset="1" stop-color="#ffb01f" stop-opacity="0"/></radialGradient>
+  <radialGradient id="schein" cx="32" cy="46" r="18" gradientUnits="userSpaceOnUse"><stop offset=".4" stop-color="#5db8ff" stop-opacity=".7"/><stop offset="1" stop-color="#5db8ff" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="64" height="64" rx="14" fill="#0a1f44"/>
 <circle cx="32" cy="46" r="18" fill="url(#schein)"/>
@@ -13,12 +13,12 @@
   <ellipse cx="49" cy="40" rx="11.5" ry="6.5" transform="rotate(20 49 40)"/>
 </g>
 <!-- Hinterleib mit Streifen und Stachel -->
-<use href="#l" fill="#ffc21a"/>
+<use href="#l" fill="#dff1ff"/>
 <g clip-path="url(#leib)" fill="#0a1f44"><rect x="16" y="44" width="32" height="4"/><rect x="16" y="52" width="32" height="4"/></g>
 <!-- Fühler -->
 <path d="M25,16 L19.5,8 M39,16 L44.5,8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-<circle cx="19" cy="7.5" r="4" fill="#ff922b"/><circle cx="45" cy="7.5" r="4" fill="#ff922b"/>
+<circle cx="19" cy="7.5" r="4" fill="#6bbcff"/><circle cx="45" cy="7.5" r="4" fill="#6bbcff"/>
 <!-- Kopf mit Augen -->
-<rect x="15" y="13" width="34" height="28" rx="12" fill="#ffc21a" stroke="#0a1f44" stroke-width="2"/>
+<rect x="15" y="13" width="34" height="28" rx="12" fill="#ffffff" stroke="#0a1f44" stroke-width="2"/>
 <circle cx="24.8" cy="26.5" r="4.7" fill="#0a1f44"/><circle cx="39.2" cy="26.5" r="4.7" fill="#0a1f44"/>
 </svg>
