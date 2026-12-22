@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- Favicon für hornet-ARC: Hornisse von oben. Wenige, kräftige Formen, damit sie auch bei 16 px erkennbar bleibt. -->
+<defs><clipPath id="leib"><path id="l" d="M32,28 C43,28 45,37 43,44 C41,51 36,56 32,62 C28,56 23,51 21,44 C19,37 21,28 32,28 Z"/></clipPath></defs>
+<rect width="64" height="64" rx="13" fill="#0a1f44"/>
+<!-- Flügel -->
+<g fill="#cfe4fb">
+  <path d="M27,24 C18,17 7,18 3,25 C1,32 9,38 18,36 C23,35 26,30 27,24 Z"/>
+  <path d="M37,24 C46,17 57,18 61,25 C63,32 55,38 46,36 C41,35 38,30 37,24 Z"/>
+</g>
+<!-- Hinterleib mit Streifen und Stachel -->
+<use href="#l" fill="#ffc21a" stroke="#0a1f44" stroke-width="3"/>
+<g clip-path="url(#leib)" fill="#0a1f44"><rect x="16" y="35" width="32" height="5"/><rect x="16" y="45" width="32" height="5"/><rect x="16" y="55" width="32" height="9" fill="#e8590c"/></g>
+<!-- Brust -->
+<ellipse cx="32" cy="24" rx="8" ry="7" fill="#a63c06"/>
+<!-- Fühler, Kopf, Augen -->
+<path d="M28,9 L22,2 M36,9 L42,2" fill="none" stroke="#ffc21a" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="32" cy="13" rx="10" ry="7.5" fill="#ff922b"/>
+<ellipse cx="25.5" cy="13" rx="2.8" ry="4" fill="#0a1f44"/><ellipse cx="38.5" cy="13" rx="2.8" ry="4" fill="#0a1f44"/>
+</svg>
