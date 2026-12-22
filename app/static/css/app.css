@@ -74,6 +74,14 @@ button, input, select, textarea { font: inherit; color: inherit }
 .relnotes h4 { margin: 8px 0 4px; font-size: var(--fs-sm) }
 .relnotes h4:first-child { margin-top: 0 }
 .relnotes p, .relnotes ul { margin: 0 0 6px }
+/* Release notes als User Stories: je Thema ein aufklappbarer Abschnitt */
+#relNotes { width: min(640px, calc(100vw - 2 * (var(--page-pad-x) + 16px))); max-height: 75vh; line-height: 1.5 }
+.relnotes details { border-top: 1px solid var(--line) }
+.relnotes summary { padding: 8px 0; font-weight: 600; cursor: pointer }
+.relnotes ul { padding-left: 18px }
+.relnotes .story { margin-bottom: 12px }
+.relnotes .story p { margin-bottom: 2px }
+.relnotes .story ul { color: var(--muted) }
 
 /* ---------- Kopfbereich: Titel und Beschreibung ---------- */
 header.top { display: flex; flex-direction: column; align-items: stretch; gap: 12px }

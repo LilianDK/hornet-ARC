@@ -1,4 +1,229 @@
 <!-- Release notes for hornet-ARC. Shown when the (i) icon next to the version is clicked.
-     Plain HTML fragment: newest version first. -->
+     Plain HTML fragment: newest version first.
+     Each version: short summary, then the features as user stories (one <details> per topic). -->
 <h4>v1.0.0</h4>
-<p>Release notes folgen.</p>
+<p>hornet-ARC ist eine Webanwendung, mit der eine Organisation ihre Projektreferenzen an einer zentralen Stelle erfasst, wiederfindet und als Word-Steckbrief weitergibt. Ein lokal betriebenes Sprachmodell (LLM) kann beim Ausfüllen und Korrigieren helfen. Eine Public Cloud ist dafür nicht nötig.</p>
+<p>Die User Stories beschreiben den Funktionsumfang so, dass sich das Projekt damit neu beauftragen ließe. Unter jeder Story stehen die Abnahmekriterien.</p>
+
+<details>
+<summary>1 · Referenzen erfassen und pflegen</summary>
+<div class="story">
+<p><b>US-01 Referenz anlegen.</b> Als erfassende Person möchte ich ein Projekt in einem gegliederten Formular festhalten, damit alle Referenzen gleich aufgebaut sind.</p>
+<ul>
+<li>Pflichtfelder: Informationsquelle (Abteilungskürzel), Klassifizierung, Projektname, Auftraggeber, SharePoint-Link, Zeitraum, Volumen, KRITIS-Sektor und kurze Projektbeschreibung (höchstens 1500 Zeichen, mit Zähler).</li>
+<li>Freiwillig: Themen, Ausgangssituation, Herausforderungen, Lösung und Sonstiges.</li>
+<li>Jede Referenz erhält eine fortlaufende ID wie hornet-arc-0001. Nummern gelöschter Referenzen werden nicht neu vergeben.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-02 Zeitraum und Volumen flexibel angeben.</b> Als erfassende Person möchte ich auch ungenaue oder unvollständige Angaben machen können, damit ältere und laufende Projekte nicht fehlen.</p>
+<ul>
+<li>Beginn und Ende sind als Monat (JJJJ-MM) oder nur als Jahr möglich. Bei „Projekt läuft noch“ entfällt das Ende.</li>
+<li>Das Volumen wird in Personentagen, in Euro oder in beidem angegeben.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-03 Projekt einordnen.</b> Als erfassende Person möchte ich ein Projekt nach festen Listen einordnen, damit es sich später filtern lässt.</p>
+<ul>
+<li>Genau ein KRITIS-Sektor aus zehn Sektoren oder „Kein KRITIS“.</li>
+<li>Beliebig viele Themen: Informationssicherheit, Softwareentwicklung, Trustworthy AI, Souveräne Cloud.</li>
+<li>Klassifizierung: Öffentlich, Intern (Vorgabe), Vertraulich oder Streng vertraulich.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-04 Fehler sofort erkennen.</b> Als erfassende Person möchte ich beim Speichern sehen, was fehlt oder nicht stimmt, damit nur vollständige Referenzen entstehen.</p>
+<ul>
+<li>Die Meldung steht direkt am betroffenen Feld. Ein zugeklappter Abschnitt öffnet sich dafür von selbst.</li>
+<li>Geprüft werden Pflichtfelder, Datumsformat, Ende nicht vor Beginn, Volumen nicht negativ und ein vollständiger Link.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-05 Schneller erfassen.</b> Als erfassende Person möchte ich wiederkehrende Angaben nicht jedes Mal neu eingeben, damit das Erfassen weniger Zeit kostet.</p>
+<ul>
+<li>Das zuletzt verwendete Abteilungskürzel ist vorausgefüllt, vorhandene Kürzel werden vorgeschlagen.</li>
+<li>Abschnitte des Formulars lassen sich auf- und zuklappen.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-06 Referenz bearbeiten oder löschen.</b> Als erfassende Person möchte ich Referenzen ändern und entfernen, damit der Bestand aktuell bleibt.</p>
+<ul>
+<li>Die ID bleibt beim Bearbeiten gleich, das Änderungsdatum wird aktualisiert.</li>
+<li>Gelöscht wird erst nach einer Rückfrage.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>2 · Unterstützung durch ein lokales LLM</summary>
+<div class="story">
+<p><b>US-07 Felder aus einem Dokument vorausfüllen.</b> Als erfassende Person möchte ich eine PDF- oder Word-Datei hochladen, damit ich vorhandene Projektunterlagen nicht abtippen muss.</p>
+<ul>
+<li>PDF und .docx bis 20 MB, per Klick oder durch Hineinziehen.</li>
+<li>Das LLM schlägt Werte für die Formularfelder vor. Gespeichert wird erst, wenn die Person sie geprüft hat und speichert.</li>
+<li>Bei Dateien ohne lesbaren Text, etwa Scans ohne Texterkennung, erscheint eine verständliche Meldung.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-08 Rechtschreibung beim Schreiben prüfen.</b> Als erfassende Person möchte ich Korrekturvorschläge bekommen, während ich schreibe, damit die Texte fehlerfrei sind.</p>
+<ul>
+<li>Nach einer kurzen Schreibpause erscheint der Vorschlag unter dem Feld und zeigt nur die geänderten Wörter.</li>
+<li>Enter übernimmt den Vorschlag, Esc oder Weiterschreiben verwirft ihn.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-09 Ohne LLM weiterarbeiten.</b> Als erfassende Person möchte ich hornet-ARC auch nutzen, wenn das LLM fehlt, damit ein Ausfall mich nicht aufhält.</p>
+<ul>
+<li>Alle übrigen Funktionen laufen weiter.</li>
+<li>Das Formular nennt die Ursache: abgeschaltet, nicht erreichbar, Zugriff verweigert oder Modell nicht vorhanden.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>3 · Referenzen finden und ansehen</summary>
+<div class="story">
+<p><b>US-10 Nach Stichworten suchen.</b> Als suchende Person möchte ich Begriffe eingeben, damit ich passende Referenzen schnell finde.</p>
+<ul>
+<li>Angezeigt werden nur Referenzen, die alle Begriffe enthalten. Durchsucht werden ID, Name, Auftraggeber, Einordnung, Abteilungskürzel, Zeitraum und alle Textfelder.</li>
+<li>Das Ergebnis ändert sich schon beim Tippen und zeigt die Zahl der Treffer.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-11 Filtern.</b> Als suchende Person möchte ich die Liste eingrenzen, damit nur Referenzen für meinen Anlass übrig bleiben.</p>
+<ul>
+<li>Filter für Sektor, Thema, Klassifizierung und Zeitraum (ab Jahr, bis Jahr), auch zusammen mit der Suche.</li>
+<li>Ein Klick setzt Suche und Filter zurück.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-12 Tabelle sortieren und durchblättern.</b> Als suchende Person möchte ich den Bestand übersichtlich sehen, damit ich auch bei vielen Einträgen den Überblick behalte.</p>
+<ul>
+<li>Sortierbar nach ID, Titel, Auftraggeber, Sektor, Laufzeit, Volumen und Klassifizierung. Die Sortierung bleibt im Browser gespeichert.</li>
+<li>50 Referenzen je Seite. In den ersten drei Monaten nach dem Anlegen tragen Referenzen das Kennzeichen „Neu“.</li>
+<li>Die Liste aktualisiert sich alle 30 Sekunden von selbst.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-13 Steckbrief lesen.</b> Als suchende Person möchte ich alle Angaben zu einer Referenz auf einen Blick sehen, damit ich beurteilen kann, ob sie passt.</p>
+<ul>
+<li>Der Steckbrief öffnet sich neben der Tabelle, auf schmalen Bildschirmen darunter.</li>
+<li>Er zeigt zusätzlich die berechnete Dauer, den Link zum SharePoint und die letzte Änderung.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>4 · Referenzen weitergeben</summary>
+<div class="story">
+<p><b>US-14 Steckbrief als Word-Datei laden.</b> Als suchende Person möchte ich eine Referenz als Word-Datei herunterladen, damit ich sie in Angeboten und Präsentationen verwenden kann.</p>
+<ul>
+<li>Die Datei enthält alle ausgefüllten Angaben und nennt am Ende die Klassifizierung.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-15 Mehrere Referenzen sammeln.</b> Als suchende Person möchte ich Referenzen merken und zusammen herunterladen, damit ich eine Auswahl nicht einzeln zusammenstellen muss.</p>
+<ul>
+<li>Merken geht in der Tabelle (einzeln oder für die ganze Seite) und im Steckbrief.</li>
+<li>Der Download ist eine einzige Word-Datei, jeder Steckbrief beginnt auf einer neuen Seite.</li>
+<li>Die Merkliste bleibt im Browser gespeichert und lässt sich leeren.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>5 · Datenpflege, Import und Export</summary>
+<div class="story">
+<p><b>US-16 Abteilungskürzel umbenennen.</b> Als für die Daten verantwortliche Person möchte ich ein Kürzel in allen Referenzen auf einmal ändern, damit der Bestand nach einer Umorganisation stimmt.</p>
+<ul>
+<li>Die Übersicht zeigt alle Kürzel und die Zahl ihrer Referenzen. Nach dem Umbenennen steht dort, wie viele Referenzen geändert wurden.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-17 Bestand exportieren und importieren.</b> Als für die Daten verantwortliche Person möchte ich alle Referenzen sichern und übertragen, damit sie nicht an eine Installation gebunden sind.</p>
+<ul>
+<li>Export als CSV (für Excel) und als JSON, Import aus dem JSON-Format. Fehlerhafte Einträge werden gemeldet, die übrigen trotzdem übernommen.</li>
+<li>Export und Import laufen über die Schnittstelle, Schaltflächen in der Oberfläche gibt es dafür nicht.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-18 Andere Systeme anbinden.</b> Als entwickelnde Person möchte ich Referenzen über eine REST-Schnittstelle lesen und schreiben, damit andere Anwendungen sie nutzen können.</p>
+<ul>
+<li>Anlegen, Lesen, Ändern, Löschen und Suchen sind möglich. Die Eingaben werden auch dort geprüft.</li>
+<li>Eine interaktive Dokumentation der Schnittstelle wird mitgeliefert.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>6 · Bedienung und Darstellung</summary>
+<div class="story">
+<p><b>US-19 Hell oder dunkel arbeiten.</b> Als nutzende Person möchte ich das Farbschema wählen, damit ich angenehm lesen kann.</p>
+<ul>
+<li>Ohne eigene Wahl gilt die Einstellung des Betriebssystems. Die Wahl bleibt im Browser gespeichert.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-20 Auf jedem Gerät arbeiten.</b> Als nutzende Person möchte ich hornet-ARC auch auf Tablet und Handy und mit der Tastatur bedienen, damit ich nicht an einen Arbeitsplatz gebunden bin.</p>
+<ul>
+<li>Auf schmalen Bildschirmen zeigt die Tabelle weniger Spalten. Zeilen und Spaltenköpfe lassen sich mit Enter oder Leertaste auslösen, Fenster mit Esc schließen.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-21 Design anpassen.</b> Als gestaltende Person möchte ich Farben, Schriften und Abstände an einer Stelle ändern, damit hornet-ARC zum eigenen Auftritt passt.</p>
+<ul>
+<li>Alle Werte stehen kommentiert in einer Datei. Änderungen sind nach dem Neuladen der Seite sichtbar.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-22 Version und Umfang nachlesen.</b> Als nutzende Person möchte ich die Version und ihre Funktionen in der Anwendung sehen, damit ich weiß, was sie kann.</p>
+<ul>
+<li>Die Versionsnummer steht in der Kopfleiste, das (i) daneben öffnet diese Release Notes.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>7 · Betrieb</summary>
+<div class="story">
+<p><b>US-23 Einfach starten.</b> Als betreibende Person möchte ich hornet-ARC lokal, mit Docker oder in Kubernetes starten, damit es in die vorhandene Umgebung passt.</p>
+<ul>
+<li>Beim lokalen Start sucht sich der Dienst einen freien Port und öffnet den Browser.</li>
+<li>Für Kubernetes gibt es ein Helm-Chart und eine Vorlage für Argo CD. Der Betrieb unter einem Unterpfad ist möglich.</li>
+<li>Bei jeder Änderung am Hauptstand wird das Docker-Image automatisch gebaut und veröffentlicht.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-24 Daten dauerhaft speichern.</b> Als betreibende Person möchte ich, dass Referenzen Neustarts und Updates überstehen, damit nichts verloren geht.</p>
+<ul>
+<li>Alle Referenzen liegen in einer einzigen Datenbankdatei, deren Speicherort einstellbar ist. Ältere Datenbanken werden beim Start angepasst.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-25 LLM selbst wählen.</b> Als betreibende Person möchte ich einen eigenen LLM-Server anschließen, damit Dokumente im freigegebenen Netz bleiben.</p>
+<ul>
+<li>Geeignet ist jeder Server mit OpenAI-kompatibler Schnittstelle, etwa Ollama, LM Studio oder vLLM. Adresse, Modell, Schlüssel und Wartezeit sind einstellbar, das LLM ist abschaltbar.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-26 Betrieb überwachen.</b> Als betreibende Person möchte ich den Zustand des Dienstes und die LLM-Aufrufe nachvollziehen, damit ich Störungen schnell finde.</p>
+<ul>
+<li>Eigene Adressen melden den Zustand der Anwendung und des LLM.</li>
+<li>LLM-Aufrufe lassen sich auf Wunsch an ein selbst betriebenes Langfuse melden. Ein Ausfall von Langfuse stört hornet-ARC nicht.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-27 Mit Beispieldaten ausprobieren.</b> Als betreibende Person möchte ich hornet-ARC mit fiktiven Referenzen starten, damit ich es ohne echte Daten vorführen kann.</p>
+<ul>
+<li>100 Beispielreferenzen tragen das Kennzeichen „DUMMY“ im Namen und lassen sich abschalten.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>Nicht enthalten</summary>
+<ul>
+<li>Anmeldung, Rollen und Rechte. Die Klassifizierung ist eine Kennzeichnung und schränkt den Zugriff nicht ein.</li>
+<li>Semantische oder KI-gestützte Suche.</li>
+<li>Zugesicherter Dauerbetrieb: hornet-ARC ist ein Prototyp.</li>
+</ul>
+</details>
