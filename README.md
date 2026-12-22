@@ -128,6 +128,7 @@ app/
   llm.py, korrektur.py, dokument.py, tracing.py   lokales LLM (Live-Korrektur, Dokument-Auslesen, Langfuse)
   static/
     index.html              Seitengerüst (nur HTML)
+    favicon.svg, .ico       Hornisse als Symbol im Browser-Tab
     css/theme.css           Design-Einstellungen (Farben, Schriften, Größen, Abstände)
     css/app.css             Anordnung der Elemente
     js/theme.js             Hell/Dunkel-Umschalter
