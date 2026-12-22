@@ -1,24 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<!-- Favicon für hornet-ARC: Hornisse von vorn, gleicher Aufbau wie das Favicon von firefly-ARC. Wenige, kräftige Formen, damit sie auch bei 16 px erkennbar bleibt. -->
+<!-- Favicon für hornet-ARC: Hornisse von vorn in den Blautönen von firefly-ARC. Hornissen-Merkmale: grimmiger Blick, Kieferzangen, geknickte Fühler, spitze Flügel, Wespentaille, gestreifter Hinterleib mit Stachel. -->
 <defs>
-  <path id="l" d="M32,36 C41,36 44.5,41 43,47 C41.5,53 36,57 32,62.5 C28,57 22.5,53 21,47 C19.5,41 23,36 32,36 Z"/>
+  <path id="l" d="M32,37 C40,37 44,41 43,46 C42,52 35,56 32,63 C29,56 22,52 21,46 C20,41 24,37 32,37 Z"/>
   <clipPath id="leib"><use href="#l"/></clipPath>
-  <radialGradient id="schein" cx="32" cy="46" r="18" gradientUnits="userSpaceOnUse"><stop offset=".4" stop-color="#5db8ff" stop-opacity=".7"/><stop offset="1" stop-color="#5db8ff" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="64" height="64" rx="14" fill="#0a1f44"/>
-<circle cx="32" cy="46" r="18" fill="url(#schein)"/>
-<!-- Flügel -->
-<g fill="#a5d0fb">
-  <ellipse cx="15" cy="40" rx="11.5" ry="6.5" transform="rotate(-20 15 40)"/>
-  <ellipse cx="49" cy="40" rx="11.5" ry="6.5" transform="rotate(20 49 40)"/>
-</g>
+<!-- Flügel: schmal und spitz -->
+<path d="M29,32 C21,28 9,32 3,43 C11,47 24,44 30,37 Z M35,32 C43,28 55,32 61,43 C53,47 40,44 34,37 Z" fill="#a5d0fb"/>
 <!-- Hinterleib mit Streifen und Stachel -->
-<use href="#l" fill="#dff1ff"/>
+<use href="#l" fill="#fff" stroke="#0a1f44" stroke-width="3"/>
 <g clip-path="url(#leib)" fill="#0a1f44"><rect x="16" y="44" width="32" height="4"/><rect x="16" y="52" width="32" height="4"/></g>
-<!-- Fühler -->
-<path d="M25,16 L19.5,8 M39,16 L44.5,8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-<circle cx="19" cy="7.5" r="4" fill="#6bbcff"/><circle cx="45" cy="7.5" r="4" fill="#6bbcff"/>
-<!-- Kopf mit Augen -->
-<rect x="15" y="13" width="34" height="28" rx="12" fill="#ffffff" stroke="#0a1f44" stroke-width="2"/>
-<circle cx="24.8" cy="26.5" r="4.7" fill="#0a1f44"/><circle cx="39.2" cy="26.5" r="4.7" fill="#0a1f44"/>
+<!-- Brust -->
+<ellipse cx="32" cy="34" rx="6.5" ry="5" fill="#1f7fe0"/>
+<!-- Fühler, geknickt -->
+<path d="M27,12 L22,4 L13,6 M37,12 L42,4 L51,6" fill="none" stroke="#6bbcff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Kieferzangen -->
+<path d="M23,24 C22,31 26,35 31,35 C28.5,32 28.5,30 30,26 Z M41,24 C42,31 38,35 33,35 C35.5,32 35.5,30 34,26 Z" fill="#6bbcff" stroke="#0a1f44" stroke-width="1.5"/>
+<!-- Kopf: oben breit, unten schmal -->
+<path d="M32,9 C42,9 49,12 48,18 C47,24 40,29 32,29 C24,29 17,24 16,18 C15,12 22,9 32,9 Z" fill="#fff"/>
+<path d="M18.5,14 L29.5,19.5 C28,24.5 19,23.5 18.5,14 Z M45.5,14 L34.5,19.5 C36,24.5 45,23.5 45.5,14 Z" fill="#0a1f44"/>
 </svg>
