@@ -1,4 +1,4 @@
-"""SQLite-Speicher für die Projektreferenzen: Verbindung, Schema-Migration und Lese-/Schreibhilfen."""
+"""SQLite-Speicher für die Projektreferenzen: Verbindung, Lesen und Schreiben (Schema: schema.py)."""
 from __future__ import annotations
 
 import os
@@ -9,42 +9,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = Path(os.environ.get("HORNET_DB", BASE_DIR.parent / "data" / "referenzen.db"))
+DB_PATH = Path(os.environ.get("HORNET_DB", Path(__file__).resolve().parents[1] / "data" / "referenzen.db"))
 
 REF_PREFIX = "hornet-arc-"  # lesbare IDs: hornet-arc-0001, hornet-arc-0002, ...
 
 # Spalten, in denen die Stichwortsuche sucht
 SEARCH_FIELDS = ("refnr", "name", "kunde", "von", "bis", "beschreibung", "situation", "herausforderungen",
                  "loesung", "sonstiges", "abteilung", "kritis", "themen")
-
-_CREATE_TABLE = """CREATE TABLE IF NOT EXISTS referenzen (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    kunde TEXT NOT NULL,
-    von TEXT NOT NULL,
-    bis TEXT NOT NULL DEFAULT '',
-    laufend INTEGER NOT NULL DEFAULT 0,
-    volumenWert REAL NOT NULL,
-    volumenEinheit TEXT NOT NULL CHECK (volumenEinheit IN ('PT','EUR')),
-    beschreibung TEXT NOT NULL,
-    situation TEXT NOT NULL DEFAULT '',
-    herausforderungen TEXT NOT NULL DEFAULT '',
-    loesung TEXT NOT NULL DEFAULT '',
-    sonstiges TEXT NOT NULL DEFAULT '',
-    createdAt TEXT NOT NULL,
-    updatedAt TEXT NOT NULL
-)"""
-
-# Spalten, die nach der ersten Version dazugekommen sind (werden bei Bedarf ergänzt)
-_ADDED_COLUMNS = {
-    "refnr": "TEXT",
-    "abteilung": "TEXT NOT NULL DEFAULT ''",          # Abteilungskürzel (statt einer Ansprechperson)
-    "sharepoint": "TEXT NOT NULL DEFAULT ''",
-    "kritis": "TEXT NOT NULL DEFAULT 'Kein KRITIS'",
-    "themen": "TEXT NOT NULL DEFAULT ''",             # "; "-getrennt gespeichert, in der API eine Liste
-    "klassifizierung": "TEXT NOT NULL DEFAULT 'Intern'",
-}
 
 
 @contextmanager
@@ -70,33 +41,6 @@ def set_meta(con, key: str, value: str) -> None:
 def get_meta(con, key: str) -> Optional[str]:
     row = con.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
     return row[0] if row else None
-
-
-def init_db() -> None:
-    """Legt die Datenbank an und bringt ältere Datenbanken auf den aktuellen Stand."""
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with connect() as con:
-        con.execute(_CREATE_TABLE)
-        cols = {r[1] for r in con.execute("PRAGMA table_info(referenzen)")}
-        for name, definition in _ADDED_COLUMNS.items():
-            if name not in cols:
-                con.execute(f"ALTER TABLE referenzen ADD COLUMN {name} {definition}")
-        if "ansprechpartner" in cols:  # Feld entfallen: keine personenbezogenen Daten mehr speichern
-            try:
-                con.execute("ALTER TABLE referenzen DROP COLUMN ansprechpartner")
-            except sqlite3.OperationalError:
-                con.execute("UPDATE referenzen SET ansprechpartner = ''")
-        if "volumenPT" not in cols:  # Volumen: PT und EUR können beide angegeben werden
-            con.execute("ALTER TABLE referenzen ADD COLUMN volumenPT REAL")
-            con.execute("ALTER TABLE referenzen ADD COLUMN volumenEUR REAL")
-            con.execute("UPDATE referenzen SET volumenPT = volumenWert WHERE volumenEinheit = 'PT'")
-            con.execute("UPDATE referenzen SET volumenEUR = volumenWert WHERE volumenEinheit = 'EUR'")
-        con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_referenzen_refnr ON referenzen(refnr)")
-        con.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-        # ältere IDs "REF-0001" -> "hornet-arc-0001"
-        con.execute("UPDATE referenzen SET refnr = ? || SUBSTR(refnr, 5) WHERE refnr LIKE 'REF-%'", (REF_PREFIX,))
-        for (rid,) in con.execute("SELECT id FROM referenzen WHERE refnr IS NULL OR refnr = '' ORDER BY createdAt, von").fetchall():
-            con.execute("UPDATE referenzen SET refnr = ? WHERE id = ?", (next_refnr(con), rid))
 
 
 def next_refnr(con) -> str:
@@ -171,3 +115,21 @@ def update(con, ref_id: str, data: dict) -> Optional[dict]:
     con.execute(f"UPDATE referenzen SET {','.join(f'{k} = ?' for k in row)} WHERE id = ?",
                 [to_db(v) for v in row.values()] + [ref_id])
     return {"id": ref_id, "refnr": old["refnr"] or "", **rec, "createdAt": old["createdAt"]}
+
+
+def delete(con, ref_id: str) -> bool:
+    """Löscht eine Referenz. False, wenn es die ID nicht gibt."""
+    return con.execute("DELETE FROM referenzen WHERE id = ?", (ref_id,)).rowcount > 0
+
+
+# ---------- Abteilungskürzel ----------
+def count_abteilungen(con) -> list[dict]:
+    """Alle verwendeten Kürzel mit der Zahl der Referenzen."""
+    rows = con.execute("SELECT abteilung, COUNT(*) FROM referenzen GROUP BY abteilung ORDER BY abteilung")
+    return [{"kuerzel": kuerzel, "anzahl": anzahl} for kuerzel, anzahl in rows]
+
+
+def rename_abteilung(con, alt: str, neu: str) -> int:
+    """Benennt ein Kürzel in allen Referenzen um und gibt zurück, wie viele es waren."""
+    return con.execute("UPDATE referenzen SET abteilung = ?, updatedAt = ? WHERE abteilung = ?",
+                       (neu, now(), alt)).rowcount

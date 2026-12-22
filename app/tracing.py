@@ -39,9 +39,7 @@ def _is_cloud(host: str) -> bool:
 def _enabled() -> bool:
     if not (HOST and PUBLIC_KEY and SECRET_KEY):
         return False
-    if _is_cloud(HOST) and os.environ.get("LANGFUSE_ALLOW_CLOUD") != "1":
-        return False
-    return True
+    return not _is_cloud(HOST) or os.environ.get("LANGFUSE_ALLOW_CLOUD") == "1"
 
 
 ENABLED = _enabled()
@@ -49,7 +47,7 @@ if HOST and not ENABLED and _is_cloud(HOST):
     log.warning("LANGFUSE_HOST zeigt auf Langfuse Cloud. Tracing bleibt aus (keine Public Cloud).")
 
 
-def _now() -> str:
+def now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
@@ -86,6 +84,3 @@ def trace_generation(name: str, model: str, prompt: str, output: str | None, sta
     batch = [{"id": str(uuid.uuid4()), "timestamp": start, "type": "trace-create", "body": trace},
              {"id": str(uuid.uuid4()), "timestamp": end, "type": "generation-create", "body": gen}]
     threading.Thread(target=_send, args=(batch,), daemon=True).start()
-
-
-now = _now

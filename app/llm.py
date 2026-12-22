@@ -15,8 +15,11 @@ import json
 import logging
 import os
 import re
+import threading
 import urllib.error
 import urllib.request
+
+from . import tracing
 
 log = logging.getLogger("hornet.llm")
 
@@ -64,6 +67,14 @@ def _chat(prompt: str, json_mode: bool, timeout: float) -> dict:
         return _request("/chat/completions", payload, timeout)
 
 
+def _usage(data: dict) -> dict | None:
+    """Token counts for Langfuse, or None if the server does not report them."""
+    raw = data.get("usage") or {}
+    counts = {"input": raw.get("prompt_tokens"), "output": raw.get("completion_tokens")}
+    counts = {k: v for k, v in counts.items() if v is not None}
+    return {**counts, "unit": "TOKENS"} if counts else None
+
+
 def generate(prompt: str, json_mode: bool = False, timeout: float | None = None, name: str = "llm") -> str | None:
     """The model's answer, or None if the LLM is switched off, not reachable or reports an error.
 
@@ -71,24 +82,20 @@ def generate(prompt: str, json_mode: bool = False, timeout: float | None = None,
     """
     if not ENABLED:
         return None
-    from . import tracing
-
     metadata = {"llm_url": LLM_URL, "json_mode": json_mode}
     start = tracing.now()
     try:
         data = _chat(prompt, json_mode, timeout or TIMEOUT)
         answer = data["choices"][0]["message"].get("content") or ""
-        usage = data.get("usage") or {}
-        usage = {"input": usage.get("prompt_tokens"), "output": usage.get("completion_tokens"), "unit": "TOKENS"}
+        usage = _usage(data)
     except _ERRORS as e:
         log.warning("LLM-Aufruf '%s' fehlgeschlagen (%s): %s", name, LLM_URL, e)
         tracing.trace_generation(name, LLM_MODEL, prompt, None, start, tracing.now(), error=str(e), metadata=metadata)
         return None
     # reasoning models on some servers put their thoughts into the answer
     answer = re.sub(r"^\s*<think>.*?</think>\s*", "", answer, flags=re.S)
-    usage = {k: v for k, v in usage.items() if v is not None}
     tracing.trace_generation(name, LLM_MODEL, prompt, answer, start, tracing.now(),
-                             usage=usage if len(usage) > 1 else None, metadata=metadata)
+                             usage=usage, metadata=metadata)
     return answer
 
 
@@ -114,8 +121,6 @@ def status(timeout: float = 3) -> dict:
 
 def warmup() -> None:
     """Load the model into memory in the background, so the first correction is not slow."""
-    import threading
-
     def run():
         if status().get("modell_vorhanden"):
             generate("OK", timeout=300, name="warmup")

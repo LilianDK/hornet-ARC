@@ -118,12 +118,21 @@ Dockerfile, docker-compose.yml   Betrieb als Container
 .env.example                Vorlage für Einstellungen (LLM, Port, Tracing)
 tests/                      Tests (python -m unittest)
 app/
-  main.py                   REST-API (alle Endpunkte)
-  labels.py                 Auswahllisten: KRITIS-Sektoren, Themen, Klassifizierung
+  main.py                   Aufbau der App: Start, Endpunkte und Oberfläche einbinden
+  middleware.py             Betrieb unter einem Unterpfad (/hornet), Cache-Regel
+  routes/                   Endpunkte der REST-API
+    referenzen.py           Referenzen lesen, anlegen, ändern, löschen
+    steckbriefe.py          Word-Download
+    pflege.py               Abteilungskürzel umbenennen
+    austausch.py            Import, CSV- und JSON-Export
+    assistenz.py            LLM-Status, Live-Korrektur, Dokument-Auslesen
+  labels.py                 Auswahllisten (KRITIS-Sektoren, Themen, Klassifizierung) und Feldlängen
   models.py                 Prüfung der Eingaben
-  db.py                     SQLite: Anlegen, Migration, Lesen, Schreiben
+  schema.py                 SQLite: Tabellen anlegen, ältere Datenbanken migrieren
+  db.py                     SQLite: Lesen und Schreiben
   seed.py, demo_data.py     fiktive Beispielreferenzen
-  export.py                 CSV-, JSON- und Word-Download
+  formatierung.py           Zeitraum, Volumen und Dateinamen als Text
+  export.py                 Dateiantworten: CSV, JSON, Word
   steckbrief_docx.py        Word-Steckbrief
   llm.py, korrektur.py, dokument.py, tracing.py   lokales LLM (Live-Korrektur, Dokument-Auslesen, Langfuse)
   static/
@@ -131,16 +140,25 @@ app/
     favicon.svg, .ico       Hornisse als Symbol im Browser-Tab
     css/theme.css           Design-Einstellungen (Farben, Schriften, Größen, Abstände)
     css/app.css             Anordnung der Elemente
+    js/app.js               Einstieg: lädt die Daten und verbindet die Teile
+    js/tabelle.js           Referenztabelle und Seitenwechsel
+    js/filter.js            Suche, Filter, Sortierung
+    js/steckbrief.js        Steckbrief rechts
+    js/merkliste.js         Merkliste und Sammel-Download
+    js/formular.js          Formular; pruefung.js prüft die Werte vor dem Speichern
+    js/dokument.js          PDF/Word hochladen
+    js/korrektur.js         Live-Korrektur im Formular
+    js/datenpflege.js       Abteilungskürzel umbenennen
+    js/release-notes.js     Fenster hinter dem (i)
     js/theme.js             Hell/Dunkel-Umschalter
     js/config.js            Auswahllisten und feste Werte der Oberfläche
-    js/api.js               Zugriff auf die REST-API
-    js/format.js            Formatierung (Datum, Volumen, „Neu“)
-    js/korrektur.js         Live-Korrektur im Formular
-    js/app.js               Tabelle, Steckbrief, Formular, Merkliste, Datenpflege
+    js/zustand.js, speicher.js, meldungen.js, dom.js, api.js, format.js   gemeinsame Bausteine
     release-notes.html      Inhalt des (i) neben der Versionsnummer
 ```
 
-Neue KRITIS-Sektoren, Themen oder Klassifizierungen in `app/labels.py` **und** `app/static/js/config.js` eintragen.
+Neue KRITIS-Sektoren, Themen oder Klassifizierungen in `app/labels.py` **und** `app/static/js/config.js` eintragen. Der Test `tests/test_labels.py` schlägt an, wenn die Listen nicht übereinstimmen.
+
+Tests ausführen: `python -m unittest`
 
 ## Felder
 
@@ -172,6 +190,10 @@ Interaktive Doku: `<Adresse aus der Konsole>/docs`, z.B. http://127.0.0.1:38471/
 | PUT | `/api/referenzen/{id}` | ändern |
 | DELETE | `/api/referenzen/{id}` | löschen |
 | POST | `/api/import` | Liste im JSON-Exportformat importieren |
+| GET | `/api/referenzen/{id}/steckbrief.docx` | eine Referenz als Word-Datei |
+| POST | `/api/steckbriefe.docx` | mehrere Referenzen in einer Word-Datei |
+| GET | `/api/pflege/abteilungen` | Abteilungskürzel mit Anzahl |
+| POST | `/api/pflege/abteilung-umbenennen` | Kürzel in allen Referenzen ändern |
 | GET | `/api/export.csv` | alle als CSV (Excel, Semikolon) |
 | GET | `/api/export.json` | alle als JSON |
 | GET | `/api/health` | Statusprüfung |

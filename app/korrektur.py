@@ -12,13 +12,10 @@ Text:
 {text}"""
 
 
-def korrigiere(text: str) -> str | None:
-    """Corrected text, or None if the LLM is switched off, unreachable or answers implausibly."""
-    return korrigiere_mit_status(text)[0]
+def korrigiere(text: str) -> tuple[str | None, bool]:
+    """(corrected text, whether the LLM answered at all).
 
-
-def korrigiere_mit_status(text: str) -> tuple[str | None, bool]:
-    """(corrected text or None, whether the LLM answered at all)."""
+    The text is None if the LLM is switched off, unreachable or answers implausibly."""
     if not text.strip():
         return None, True
     answer = generate(PROMPT.format(text=text), timeout=90, name="korrektur")
