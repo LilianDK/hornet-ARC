@@ -38,14 +38,12 @@ spec:
               value: /data/referenzen.db
             - name: HORNET_ROOT_PATH
               value: {{ .Values.basePath | quote }}
-            {{- range $k, $v := .Values.env }}
-            - name: {{ $k }}
-              value: {{ $v | quote }}
-            {{- end }}
+            {{- include "hornet-arc.env" . | trim | nindent 12 }}
           {{- if .Values.existingSecret }}
           envFrom:
             - secretRef:
                 name: {{ .Values.existingSecret }}
+                optional: true  # ohne Secret startet die App trotzdem
           {{- end }}
           readinessProbe:
             httpGet:

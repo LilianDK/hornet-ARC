@@ -1,5 +1,6 @@
 """Tests für die Anbindung des lokalen LLM, gegen einen kleinen nachgebauten OpenAI-kompatiblen Server."""
 import json
+import ssl
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -64,6 +65,12 @@ class LlmTest(unittest.TestCase):
                                 ("http://llm:8000/v1/", "http://llm:8000/v1"),
                                 ("http://llm/v1/chat/completions", "http://llm/v1")):
             self.assertEqual(llm.base_url(value), expected)
+
+    def test_zertifikat_wird_nur_auf_wunsch_nicht_geprueft(self):
+        for value in ("", "1", "true"):
+            self.assertIsNone(llm.tls_context(value))
+        for value in ("0", "false", "False"):
+            self.assertEqual(llm.tls_context(value).verify_mode, ssl.CERT_NONE)
 
     def test_generate_and_status(self):
         self.assertEqual(llm.generate("Hallo"), "ok")

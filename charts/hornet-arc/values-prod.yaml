@@ -1,0 +1,6 @@
+# Werte für den Cluster, überschreiben values.yaml.
+# In Argo CD: Path = charts/hornet-arc, Helm Values Files = values-prod.yaml
+# Parameter aus Argo CD (z. B. llm.baseUrl) haben Vorrang vor dieser Datei.
+# Keine geheimen Werte eintragen, das Repo ist öffentlich (siehe existingSecret).
+
+replicaCount: 1

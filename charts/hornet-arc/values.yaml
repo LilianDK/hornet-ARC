@@ -43,6 +43,15 @@ persistence:
   # Vorhandenen PVC verwenden statt einen neuen anzulegen
   existingClaim: ""
 
+# LLM-Server, Kurzform für Argo-CD-Parameter (gleiche Namen wie bei firefly-ARC).
+# Gesetzte Werte haben Vorrang vor HORNET_LLM_URL und HORNET_LLM_MODEL unter env.
+llm:
+  # OpenAI-kompatibler Server, z. B. https://ai-models.intern/api/v1
+  baseUrl: ""
+  model: ""
+  # false nur bei selbstsignierten Zertifikaten im eigenen Netz
+  verifyTls: true
+
 # Umgebungsvariablen der App (siehe .env.example)
 env:
   HORNET_LLM: "1"
@@ -51,7 +60,8 @@ env:
   HORNET_LLM_TIMEOUT: "120"
   HORNET_DEMO: "1"
 
-# Geheime Werte (z. B. HORNET_LLM_API_KEY, LANGFUSE_*) aus einem vorhandenen Secret
+# Geheime Werte (z. B. HORNET_LLM_API_KEY, LANGFUSE_*) aus einem vorhandenen Secret.
+# Die Schlüssel im Secret müssen genauso heißen. Fehlt das Secret, startet die App ohne diese Werte.
 existingSecret: ""
 
 resources: {}
