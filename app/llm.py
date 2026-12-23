@@ -6,6 +6,7 @@ Configuration (environment or .env file):
     HORNET_LLM_URL      base URL of the server, default http://localhost:11434 (Ollama); "/v1" is optional
     HORNET_LLM_MODEL    model name, default gemma4
     HORNET_LLM_API_KEY  only if the server asks for a key (sent as "Authorization: Bearer ...")
+    HORNET_LLM_VERIFY_TLS=0  accept any certificate, only for self-signed ones in the own network
     HORNET_LLM=0        switch all LLM features off
     HORNET_LLM_TIMEOUT  seconds per request, default 120
 """
@@ -15,6 +16,7 @@ import json
 import logging
 import os
 import re
+import ssl
 import threading
 import urllib.error
 import urllib.request
@@ -35,11 +37,22 @@ def base_url(value: str) -> str:
     return url if url.endswith("/v1") else url + "/v1"
 
 
+def tls_context(value: str) -> ssl.SSLContext | None:
+    """None = normal certificate check; "0"/"false" switches the check off."""
+    if value.strip().lower() not in ("0", "false", "no", "off"):
+        return None
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    return context
+
+
 LLM_URL = base_url(os.environ.get("HORNET_LLM_URL", ""))
 LLM_MODEL = os.environ.get("HORNET_LLM_MODEL", "").strip() or "gemma4"
 API_KEY = os.environ.get("HORNET_LLM_API_KEY", "").strip()
 ENABLED = os.environ.get("HORNET_LLM", "1").strip() != "0"
 TIMEOUT = float(os.environ.get("HORNET_LLM_TIMEOUT", "").strip() or 120)
+TLS_CONTEXT = tls_context(os.environ.get("HORNET_LLM_VERIFY_TLS", ""))
 
 _ERRORS = (urllib.error.URLError, TimeoutError, OSError, ValueError, LookupError, TypeError, AttributeError)
 
@@ -50,7 +63,7 @@ def _request(path: str, payload: dict | None, timeout: float) -> dict:
                                  headers={"Content-Type": "application/json"})
     if API_KEY:
         req.add_unredirected_header("Authorization", f"Bearer {API_KEY}")
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with urllib.request.urlopen(req, timeout=timeout, context=TLS_CONTEXT) as r:
         return json.loads(r.read())
 
 

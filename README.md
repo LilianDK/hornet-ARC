@@ -56,6 +56,7 @@ Angeschlossen wird jeder Server mit OpenAI-kompatibler Schnittstelle (`/v1/chat/
 | `HORNET_LLM_MODEL` | Modellname, wie ihn der Server unter `/v1/models` nennt | `gemma4` |
 | `HORNET_LLM_API_KEY` | nur, wenn der Server einen Schlüssel verlangt | leer |
 | `HORNET_LLM_TIMEOUT` | Wartezeit je Anfrage in Sekunden | `120` |
+| `HORNET_LLM_VERIFY_TLS` | `0` prüft das Zertifikat nicht, nur bei selbstsignierten Zertifikaten im eigenen Netz | `1` |
 | `HORNET_LLM` | `0` schaltet alle LLM-Funktionen ab | `1` |
 
 Am einfachsten `.env.example` nach `.env` kopieren und dort anpassen. Die Datei gilt für `python run.py` und für Docker Compose. Danach hornet-ARC neu starten.
@@ -226,6 +227,15 @@ Das Helm-Chart liegt unter `charts/hornet-arc` und nutzt das Image `schiggyldk/h
 
 In Argo CD: Repository `https://github.com/LilianDK/hornet-ARC.git`, Revision `main`,
 Pfad `charts/hornet-arc`. Fertige Application: `kubectl apply -n argocd -f argocd/hornet-arc.yaml`.
+
+Einstellungen in Argo CD unter Helm: Values Files `values-prod.yaml`, dazu bei Bedarf diese Parameter:
+
+| Parameter | Bedeutung |
+|---|---|
+| `llm.baseUrl` | Adresse des LLM-Servers |
+| `llm.model` | Modellname |
+| `llm.verifyTls` | `false` nur bei selbstsignierten Zertifikaten im eigenen Netz |
+| `existingSecret` | Name eines Secrets mit z. B. `HORNET_LLM_API_KEY`. Fehlt es, startet die App ohne diese Werte. Nach dem Anlegen den Pod neu starten. |
 
 Läuft die App unter einem Unterpfad (z. B. `https://host/hornet/`), `basePath: /hornet` setzen
 (oder `HORNET_ROOT_PATH=/hornet`). Der Proxy darf den Präfix abschneiden oder weiterreichen.
