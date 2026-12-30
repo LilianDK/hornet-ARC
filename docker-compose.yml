@@ -1,3 +1,4 @@
+# Einmalig vor dem ersten Start: docker login dhi.io   (Docker Hardened Images, kostenloses Konto)
 # Start: docker compose up -d --build   ->   http://localhost:38471
 # Einstellungen: .env.example nach .env kopieren und anpassen.
 name: hornet-arc
