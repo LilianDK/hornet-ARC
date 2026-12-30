@@ -29,7 +29,10 @@ Die Referenzen liegen in `data\referenzen.db` (SQLite, wird beim ersten Start an
 
 ## Start mit Docker
 
+Benötigt Docker Desktop und ein kostenloses Docker-Konto: Die Basis-Images sind [Docker Hardened Images](https://docs.docker.com/dhi/) von `dhi.io` und brauchen eine Anmeldung.
+
 ```powershell
+docker login dhi.io              # einmalig, mit der Docker-ID
 docker compose up -d --build
 ```
 
@@ -38,6 +41,10 @@ Danach läuft hornet-ARC unter `http://localhost:38471`. Die Referenzen liegen i
 - hornet-ARC hat keine Anmeldung. Der Port ist deshalb nur auf dem eigenen Rechner erreichbar. Für den Zugriff aus dem Netz `HORNET_BIND=0.0.0.0` setzen.
 - Anderer Port auf dem Rechner: `HORNET_PORT=9000`
 - Ohne Beispieldaten starten: `HORNET_DEMO=0`
+
+Das Image enthält keine Shell und keinen Paketmanager und läuft als Benutzer 10001 ohne root-Rechte. `docker exec ... sh` funktioniert deshalb nicht, `docker exec ... python` schon. Ein eigener Ordner statt des Volumes muss unter `/data` für Benutzer 10001 beschreibbar sein.
+
+Die GitHub Action `Docker-Image` baut und prüft das Image bei jedem Pull Request und veröffentlicht es erst nach dem Merge auf `main`. Das Secret `DOCKERHUB_TOKEN` dient dabei auch als Anmeldung für `dhi.io`. Pull Requests aus Forks haben darauf keinen Zugriff und werden übersprungen.
 
 Der Container verwendet eine eigene Datenbank, nicht `data\referenzen.db`. Vorhandene Referenzen als JSON exportieren und per `/api/import` übernehmen.
 

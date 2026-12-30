@@ -1,11 +1,22 @@
-# Baut das Docker-Image bei jedem Push auf main und schiebt es nach Docker Hub.
+# Baut das Docker-Image, startet es und prüft es.
+# - Pull Request: nur bauen und prüfen. Forks werden übersprungen, denn die Basis-Images
+#   (Docker Hardened Images, dhi.io) brauchen eine Anmeldung und Forks bekommen keine Secrets.
+# - Push auf main: danach nach Docker Hub schieben.
 # Dazu entsteht die SBOM (Stückliste aller enthaltenen Pakete), siehe README, Abschnitt "SBOM".
 # Benötigt das Repository-Secret DOCKERHUB_TOKEN (Docker Hub > Account Settings > Personal access tokens, Read & Write).
+# Es ist zugleich die Anmeldung für dhi.io.
 name: Docker-Image
 
 on:
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - requirements.txt
+      - app/**
+      - .github/workflows/docker.yml
   workflow_dispatch:
 
 permissions:
@@ -17,18 +28,71 @@ env:
 
 jobs:
   build-push:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
 
-      - uses: docker/login-action@v3
+      - name: Anmelden bei dhi.io (Basis-Images)
+        uses: docker/login-action@v3
+        with:
+          registry: dhi.io
+          username: schiggyldk
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Bauen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: hornet-arc:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image starten und prüfen
+        run: |
+          run() { docker run -d --name hornet -p 38471:38471 -e HORNET_LLM=0 -v hornet-test:/data hornet-arc:test; }
+          wait_for() {
+            for _ in $(seq 1 30); do curl -fsS "http://127.0.0.1:38471$1" > /dev/null 2>&1 && return 0; sleep 1; done
+            echo "Keine Antwort von $1"; docker logs hornet; return 1
+          }
+          run
+          wait_for /api/health
+          curl -fsS http://127.0.0.1:38471/ | grep -qi '<html'
+          before=$(curl -fsS http://127.0.0.1:38471/api/referenzen)
+          test "$before" != "[]"
+
+          # Kein root, keine Shell, Healthcheck läuft ohne Shell
+          test "$(docker exec hornet python -c 'import os; print(os.getuid())')" = 10001
+          if docker exec hornet sh -c true 2> /dev/null; then echo "Image enthält eine Shell"; exit 1; fi
+          for _ in $(seq 1 45); do
+            health=$(docker inspect -f '{{.State.Health.Status}}' hornet)
+            [ "$health" = healthy ] && break; sleep 1
+          done
+          test "$health" = healthy
+
+          # Daten im Volume überstehen einen neuen Container
+          docker rm -f hornet
+          run
+          wait_for /api/health
+          test "$(curl -fsS http://127.0.0.1:38471/api/referenzen)" = "$before"
+          docker rm -f hornet
+
+      - name: Anmelden bei Docker Hub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
         with:
           username: schiggyldk
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v6
+      - name: Veröffentlichen
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
         id: build
         with:
           context: .
@@ -38,10 +102,10 @@ jobs:
             ${{ env.IMAGE }}:latest
             ${{ env.IMAGE }}:sha-${{ github.sha }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       # Dieselbe Stückliste als CycloneDX-Datei, gelesen aus genau dem eben veröffentlichten Image
       - name: SBOM erzeugen
+        if: github.event_name != 'pull_request'
         run: |
           docker pull "$IMAGE@${{ steps.build.outputs.digest }}"
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" \
@@ -51,6 +115,7 @@ jobs:
             -o cyclonedx-json=/out/hornet-arc.cdx.json
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: sbom
           path: hornet-arc.cdx.json
