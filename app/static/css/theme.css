@@ -177,3 +177,6 @@
 
   --meadow-opacity: .1;
 }
+
+/* Hinweis "Prototyp" oben auf jeder Seite, in Hell und Dunkel gleich */
+:root { --prototype: #ffd54a; --prototype-text: #1a1a1a; }
