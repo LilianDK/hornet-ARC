@@ -1,0 +1,233 @@
+<!-- English version of release-notes.html, shown when the app is switched to English. Keep the versions of both files the same. -->
+<h4>v1.1.0</h4>
+<p>The whole application is now available in English as well. The button “EN” or “DE” in the header switches the language, and the browser remembers the choice.</p>
+
+<h4>v1.0.1</h4>
+<p>A notice at the top of every page now says that hornet-ARC is a prototype and that user-centred tests are under way.</p>
+
+<h4>v1.0.0</h4>
+<p>hornet-ARC is a web application with which an organisation records its project references in one central place, finds them again and passes them on as Word fact sheets. A locally operated language model (LLM) can help with filling in and correcting. No public cloud is needed for this.</p>
+<p>The user stories describe the scope in such a way that the project could be commissioned again from them. The acceptance criteria are listed below each story.</p>
+
+<details>
+<summary>1 · Recording and maintaining references</summary>
+<div class="story">
+<p><b>US-01 Create a reference.</b> As the person recording it, I want to capture a project in a structured form, so that all references have the same structure.</p>
+<ul>
+<li>Mandatory fields: information source (department code), classification, project name, client, SharePoint link, period, volume, critical infrastructure sector and short project description (at most 1500 characters, with a counter).</li>
+<li>Optional: topics, initial situation, challenges, solution and other information.</li>
+<li>Every reference gets a consecutive ID such as hornet-arc-0001. Numbers of deleted references are not assigned again.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-02 Enter period and volume flexibly.</b> As the person recording it, I want to be able to enter imprecise or incomplete information, so that older and ongoing projects are not missing.</p>
+<ul>
+<li>Start and end can be given as a month (YYYY-MM) or just as a year. With “Project is still running” there is no end.</li>
+<li>The volume is given in person-days, in euros or in both.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-03 Classify a project.</b> As the person recording it, I want to classify a project using fixed lists, so that it can be filtered later.</p>
+<ul>
+<li>Exactly one critical infrastructure sector out of ten or “Not critical infrastructure”.</li>
+<li>Any number of topics: information security, software development, Trustworthy AI, sovereign cloud.</li>
+<li>Classification: public, internal (default), confidential or strictly confidential.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-04 Recognise errors immediately.</b> As the person recording it, I want to see when saving what is missing or wrong, so that only complete references are created.</p>
+<ul>
+<li>The message appears directly at the field concerned. A collapsed section opens by itself for this.</li>
+<li>The checks cover mandatory fields, date format, end not before start, volume not negative and a complete link.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-05 Record faster.</b> As the person recording it, I do not want to enter recurring information every time, so that recording takes less time.</p>
+<ul>
+<li>The department code used last is prefilled, and existing codes are suggested.</li>
+<li>Sections of the form can be expanded and collapsed.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-06 Edit or delete a reference.</b> As the person recording it, I want to change and remove references, so that the collection stays up to date.</p>
+<ul>
+<li>The ID stays the same when editing, and the date of change is updated.</li>
+<li>Deletion only happens after confirmation.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>2 · Support from a local LLM</summary>
+<div class="story">
+<p><b>US-07 Prefill fields from a document.</b> As the person recording it, I want to upload a PDF or Word file, so that I do not have to retype existing project documents.</p>
+<ul>
+<li>PDF and .docx up to 20 MB, by clicking or by dragging the file in.</li>
+<li>The LLM suggests values for the form fields. Nothing is saved until the person has checked them and saves.</li>
+<li>For files without readable text, such as scans without text recognition, an understandable message appears.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-08 Check spelling while writing.</b> As the person recording it, I want to get suggested corrections while I write, so that the texts are free of errors.</p>
+<ul>
+<li>After a short pause in writing, the suggestion appears below the field and shows only the changed words.</li>
+<li>Enter accepts the suggestion, Esc or continuing to write discards it.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-09 Keep working without an LLM.</b> As the person recording it, I want to use hornet-ARC even when the LLM is missing, so that an outage does not hold me up.</p>
+<ul>
+<li>All other features keep running.</li>
+<li>The form names the cause: switched off, not reachable, access denied or model not available.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>3 · Finding and viewing references</summary>
+<div class="story">
+<p><b>US-10 Search by keywords.</b> As the person searching, I want to enter terms, so that I find suitable references quickly.</p>
+<ul>
+<li>Only references that contain all terms are shown. The search covers ID, name, client, classification, department code, period and all text fields.</li>
+<li>The result changes while typing and shows the number of matches.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-11 Filter.</b> As the person searching, I want to narrow down the list, so that only references for my purpose remain.</p>
+<ul>
+<li>Filters for sector, topic, classification and period (from year, to year), also in combination with the search.</li>
+<li>One click resets search and filters.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-12 Sort and page through the table.</b> As the person searching, I want to see the collection clearly, so that I keep the overview even with many entries.</p>
+<ul>
+<li>Sortable by ID, title, client, sector, duration, volume and classification. The browser remembers the sorting.</li>
+<li>50 references per page. References carry the mark “New” for the first three months after they were created.</li>
+<li>The list updates itself every 30 seconds.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-13 Read the fact sheet.</b> As the person searching, I want to see all information about a reference at a glance, so that I can judge whether it fits.</p>
+<ul>
+<li>The fact sheet opens next to the table, or below it on narrow screens.</li>
+<li>It also shows the calculated duration, the link to SharePoint and the last change.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>4 · Passing on references</summary>
+<div class="story">
+<p><b>US-14 Download a fact sheet as a Word file.</b> As the person searching, I want to download a reference as a Word file, so that I can use it in proposals and presentations.</p>
+<ul>
+<li>The file contains all completed information and names the classification at the end.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-15 Collect several references.</b> As the person searching, I want to bookmark references and download them together, so that I do not have to compile a selection one by one.</p>
+<ul>
+<li>Bookmarking works in the table (individually or for the whole page) and in the fact sheet.</li>
+<li>The download is a single Word file, and every fact sheet starts on a new page.</li>
+<li>The browser remembers the bookmarks, and the list can be cleared.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>5 · Data maintenance, import and export</summary>
+<div class="story">
+<p><b>US-16 Rename department codes.</b> As the person responsible for the data, I want to change a code in all references at once, so that the collection is right after a reorganisation.</p>
+<ul>
+<li>The overview shows all codes and the number of their references. After renaming, it says how many references were changed.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-17 Export and import the collection.</b> As the person responsible for the data, I want to back up and transfer all references, so that they are not tied to one installation.</p>
+<ul>
+<li>Export as CSV (for Excel) and as JSON, import from the JSON format. Faulty entries are reported, and the others are imported anyway.</li>
+<li>Export and import run through the API; there are no buttons for them in the interface.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-18 Connect other systems.</b> As a developer, I want to read and write references through a REST API, so that other applications can use them.</p>
+<ul>
+<li>Creating, reading, changing, deleting and searching are possible. Input is validated there too.</li>
+<li>Interactive documentation of the API is included.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>6 · Usage and appearance</summary>
+<div class="story">
+<p><b>US-19 Work in light or dark mode.</b> As a user, I want to choose the colour scheme, so that I can read comfortably.</p>
+<ul>
+<li>Without a choice of your own, the operating system setting applies. The browser remembers the choice.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-20 Work on any device.</b> As a user, I want to use hornet-ARC on a tablet and phone and with the keyboard, so that I am not tied to one workplace.</p>
+<ul>
+<li>On narrow screens the table shows fewer columns. Rows and column headers can be activated with Enter or the space bar, and windows closed with Esc.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-21 Adjust the design.</b> As a designer, I want to change colours, fonts and spacing in one place, so that hornet-ARC matches our own look.</p>
+<ul>
+<li>All values are in one file, with comments. Changes are visible after reloading the page.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-22 Look up version and scope.</b> As a user, I want to see the version and its features within the application, so that I know what it can do.</p>
+<ul>
+<li>The version number is in the header, and the (i) next to it opens these release notes.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>7 · Operations</summary>
+<div class="story">
+<p><b>US-23 Start easily.</b> As the person operating it, I want to start hornet-ARC locally, with Docker or in Kubernetes, so that it fits into the existing environment.</p>
+<ul>
+<li>When started locally, the service looks for a free port and opens the browser.</li>
+<li>For Kubernetes there is a Helm chart and a template for Argo CD. Running under a subpath is possible.</li>
+<li>With every change to the main branch the Docker image is built and published automatically.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-24 Store data permanently.</b> As the person operating it, I want references to survive restarts and updates, so that nothing is lost.</p>
+<ul>
+<li>All references are in a single database file whose location can be configured. Older databases are adapted at startup.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-25 Choose your own LLM.</b> As the person operating it, I want to connect our own LLM server, so that documents stay within the approved network.</p>
+<ul>
+<li>Any server with an OpenAI-compatible API is suitable, such as Ollama, LM Studio or vLLM. Address, model, key and timeout can be configured, and the LLM can be switched off.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-26 Monitor operations.</b> As the person operating it, I want to follow the state of the service and the LLM calls, so that I find faults quickly.</p>
+<ul>
+<li>Dedicated addresses report the state of the application and the LLM.</li>
+<li>If desired, LLM calls can be reported to a self-hosted Langfuse. An outage of Langfuse does not affect hornet-ARC.</li>
+</ul>
+</div>
+<div class="story">
+<p><b>US-27 Try it out with sample data.</b> As the person operating it, I want to start hornet-ARC with fictitious references, so that I can demonstrate it without real data.</p>
+<ul>
+<li>100 sample references carry the mark “DUMMY” in their name and can be switched off.</li>
+</ul>
+</div>
+</details>
+
+<details>
+<summary>Not included</summary>
+<ul>
+<li>Sign-in, roles and rights. The classification is a label and does not restrict access.</li>
+<li>Semantic or AI-based search.</li>
+<li>Guaranteed continuous operation: hornet-ARC is a prototype.</li>
+</ul>
+</details>

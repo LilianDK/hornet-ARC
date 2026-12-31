@@ -15,7 +15,7 @@ function labelsHtml(r) {
 }
 function sectionHtml(title, text) {
   const has = text && String(text).trim();
-  return `<div class="sec${has ? "" : " na"}"><h3>${esc(title)}</h3><p>${has ? esc(text) : "Keine Angabe"}</p></div>`;
+  return `<div class="sec${has ? "" : " na"}"><h3>${esc(title)}</h3><p${has ? ' translate="no"' : ""}>${has ? esc(text) : "Keine Angabe"}</p></div>`;
 }
 const fact = (k, v) => `<div class="fact"><span class="k">${k}</span><span class="v">${v}</span></div>`;
 
@@ -28,11 +28,11 @@ export function renderDetail() {
     return;
   }
   const cls = klasseOf(r), marked = isMarked(r.id);
-  const upd = r.updatedAt ? new Date(r.updatedAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) : "";
+  const upd = r.updatedAt ? new Date(r.updatedAt).toLocaleString(Lang.locale, { dateStyle: "medium", timeStyle: "short" }) : "";
   d.innerHTML = `
     <button class="btn ghost closer" type="button" data-act="close" aria-label="Steckbrief schließen" title="Schließen">✕</button>
     <div class="head">
-      <div><span class="rid">${esc(r.refnr || "")}</span><h2>${esc(r.name)}${newBadge(r)}</h2><div class="client">${esc(r.kunde)}</div>${labelsHtml(r)}</div>
+      <div><span class="rid">${esc(r.refnr || "")}</span><h2><span translate="no">${esc(r.name)}</span>${newBadge(r)}</h2><div class="client" translate="no">${esc(r.kunde)}</div>${labelsHtml(r)}</div>
       <div class="actions">
         <button class="btn" type="button" data-act="mark" aria-pressed="${marked}">${marked ? "★ Gemerkt" : "☆ Merken"}</button>
         <a class="btn" href="${api.wordUrl(r.id)}" download>Als Word herunterladen</a>
@@ -48,7 +48,7 @@ export function renderDetail() {
     </div>
     ${SECTIONS.map(([title, key]) => sectionHtml(title, r[key])).join("")}
     ${/^https?:\/\//i.test(r.sharepoint || "") ? `<div class="splink"><a href="${esc(r.sharepoint)}" target="_blank" rel="noopener noreferrer">↗ Im SharePoint öffnen</a></div>` : ""}
-    <div class="meta">${r.abteilung ? `Informationsquelle: <strong>${esc(r.abteilung)}</strong>` : "Informationsquelle: nicht angegeben"}${upd ? ` · Zuletzt geändert am ${esc(upd)}` : ""}</div>`;
+    <div class="meta">${r.abteilung ? `Informationsquelle: <strong translate="no">${esc(r.abteilung)}</strong>` : "Informationsquelle: nicht angegeben"}${upd ? ` · Zuletzt geändert am ${esc(upd)}` : ""}</div>`;
 }
 
 function askDelete(on) { state.confirmDelete = on; renderDetail(); }
