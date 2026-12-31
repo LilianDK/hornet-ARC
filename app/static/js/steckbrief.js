@@ -13,9 +13,14 @@ const SECTIONS = [["Projektbeschreibung", "beschreibung"], ["Ausgangssituation d
 function labelsHtml(r) {
   return `<span class="labels"><span class="lab kritis" title="KRITIS-Sektor">${esc(kritisOf(r))}</span>${(r.themen || []).map(t => `<span class="lab">${esc(t)}</span>`).join("")}</span>`;
 }
-function sectionHtml(title, text) {
+/** Hinweis an einem Text, der nicht in der gezeigten Sprache geschrieben wurde oder dessen andere Fassung noch fehlt. */
+function stateHtml(t) {
+  if (t?.state === "pending") return ' <span class="tr pending">Übersetzung ausstehend</span>';
+  return t?.state === "translated" && t.source !== Lang.current ? ' <span class="tr">KI-übersetzt</span>' : "";
+}
+function sectionHtml(title, text, translation) {
   const has = text && String(text).trim();
-  return `<div class="sec${has ? "" : " na"}"><h3>${esc(title)}</h3><p${has ? ' translate="no"' : ""}>${has ? esc(text) : "Keine Angabe"}</p></div>`;
+  return `<div class="sec${has ? "" : " na"}"><h3>${esc(title)}${has ? stateHtml(translation) : ""}</h3><p${has ? ' translate="no"' : ""}>${has ? esc(text) : "Keine Angabe"}</p></div>`;
 }
 const fact = (k, v) => `<div class="fact"><span class="k">${k}</span><span class="v">${v}</span></div>`;
 
@@ -46,9 +51,27 @@ export function renderDetail() {
       ${fact("Volumen", esc(fmtVol(r)))}
       ${fact("Klassifizierung", `<span class="cls" data-cls="${esc(cls)}">${esc(cls)}</span>`)}
     </div>
-    ${SECTIONS.map(([title, key]) => sectionHtml(title, r[key])).join("")}
+    ${SECTIONS.map(([title, key]) => sectionHtml(title, r[key], r.uebersetzung?.[key])).join("")}
     ${/^https?:\/\//i.test(r.sharepoint || "") ? `<div class="splink"><a href="${esc(r.sharepoint)}" target="_blank" rel="noopener noreferrer">↗ Im SharePoint öffnen</a></div>` : ""}
-    <div class="meta">${r.abteilung ? `Informationsquelle: <strong translate="no">${esc(r.abteilung)}</strong>` : "Informationsquelle: nicht angegeben"}${upd ? ` · Zuletzt geändert am ${esc(upd)}` : ""}</div>`;
+    <div class="meta">${r.abteilung ? `Informationsquelle: <strong translate="no">${esc(r.abteilung)}</strong>` : "Informationsquelle: nicht angegeben"}${upd ? ` · Zuletzt geändert am ${esc(upd)}` : ""}</div>
+    ${Object.keys(r.uebersetzung || {}).length ? `<details class="trlog"${state.logOpen ? " open" : ""}><summary>Übersetzungen</summary><div id="trLog">Wird geladen …</div></details>` : ""}`;
+  if (state.logOpen) loadLog(r.id);
+}
+
+/** Herkunft der Übersetzungen: wann, welcher Text, in welche Richtung, mit welchem Modell, dazu Quelle und Übersetzung. */
+async function loadLog(id) {
+  let html;
+  try {
+    const list = await api.uebersetzungen(id), titles = Object.fromEntries(SECTIONS.map(([title, key]) => [key, title]));
+    html = list.map(e => {
+      const [from, to] = e.source === "de" ? ["de", "en"] : ["en", "de"];
+      const at = new Date(e.at).toLocaleString(Lang.locale, { dateStyle: "medium", timeStyle: "short" });
+      return `<details><summary><span>${esc(titles[e.feld] || e.feld)}</span> <span translate="no">${from.toUpperCase()} → ${to.toUpperCase()} · ${esc(at)}</span></summary>
+        <p class="meta"><span>Modell</span> <span translate="no">${esc(e.model)}</span> · <span>Anweisung Version</span> <span translate="no">${esc(e.prompt_version)}</span>${e.user ? ` · <span>Eingegeben von</span> <span translate="no">${esc(e.user)}</span>` : ""}</p>
+        <div class="pair"><p lang="${from}" translate="no">${esc(e[from])}</p><p lang="${to}" translate="no">${esc(e[to])}</p></div></details>`;
+    }).join("") || "Noch nichts übersetzt.";
+  } catch { html = "Die Übersetzungen konnten nicht geladen werden."; }
+  if (state.selectedId === id && $("trLog")) $("trLog").innerHTML = html;
 }
 
 function askDelete(on) { state.confirmDelete = on; renderDetail(); }
@@ -77,4 +100,9 @@ export function initSteckbrief({ openForm, render, refresh }) {
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act) actions[act](selectedItem());
   });
+  $("detail").addEventListener("toggle", e => {
+    if (!e.target.matches(".trlog") || e.target.open === state.logOpen) return;
+    state.logOpen = e.target.open;
+    if (state.logOpen) loadLog(state.selectedId);
+  }, true);
 }

@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+from . import uebersetzung
+
 DB_PATH = Path(os.environ.get("HORNET_DB", Path(__file__).resolve().parents[1] / "data" / "referenzen.db"))
 
 REF_PREFIX = "hornet-arc-"  # lesbare IDs: hornet-arc-0001, hornet-arc-0002, ...
@@ -95,21 +97,24 @@ def fetch_one(con, ref_id: str) -> Optional[dict]:
     return row_to_dict(row) if row else None
 
 
-def insert(con, data: dict, created: Optional[str] = None) -> dict:
-    """Speichert eine neue Referenz (`data` wie ReferenzIn.model_dump()) und gibt sie mit ID zurück."""
-    ts = now()
-    rec = {"id": uuid.uuid4().hex[:12], "refnr": next_refnr(con), **data, "createdAt": created or ts, "updatedAt": ts}
+def insert(con, data: dict, created: Optional[str] = None, lang: str = "de") -> dict:
+    """Speichert eine neue Referenz (`data` wie ReferenzIn.model_dump(), Texte in der Sprache `lang`) und gibt sie mit ID zurück."""
+    ts, ref_id = now(), uuid.uuid4().hex[:12]
+    data = uebersetzung.eingabe(con, ref_id, {}, data, lang)
+    rec = {"id": ref_id, "refnr": next_refnr(con), **data, "createdAt": created or ts, "updatedAt": ts}
     row = {**rec, **_legacy_volumen(rec)}
     con.execute(f"INSERT INTO referenzen ({','.join(row)}) VALUES ({','.join('?' * len(row))})",
                 [to_db(v) for v in row.values()])
     return rec
 
 
-def update(con, ref_id: str, data: dict) -> Optional[dict]:
-    """Überschreibt eine Referenz. None, wenn es die ID nicht gibt."""
-    old = con.execute("SELECT createdAt, refnr FROM referenzen WHERE id = ?", (ref_id,)).fetchone()
+def update(con, ref_id: str, data: dict, lang: str = "de", geaendert: Optional[list[str]] = None) -> Optional[dict]:
+    """Überschreibt eine Referenz. None, wenn es die ID nicht gibt. `lang` und `geaendert`: siehe uebersetzung.eingabe."""
+    con.execute("BEGIN IMMEDIATE")   # sonst könnte eine Übersetzung zwischen Lesen und Schreiben verloren gehen
+    old = con.execute("SELECT * FROM referenzen WHERE id = ?", (ref_id,)).fetchone()
     if not old:
         return None
+    data = uebersetzung.eingabe(con, ref_id, dict(old), data, lang, geaendert)
     rec = {**data, "updatedAt": now()}
     row = {**rec, **_legacy_volumen(rec)}
     con.execute(f"UPDATE referenzen SET {','.join(f'{k} = ?' for k in row)} WHERE id = ?",
@@ -118,7 +123,8 @@ def update(con, ref_id: str, data: dict) -> Optional[dict]:
 
 
 def delete(con, ref_id: str) -> bool:
-    """Löscht eine Referenz. False, wenn es die ID nicht gibt."""
+    """Löscht eine Referenz mit ihren Übersetzungen. False, wenn es die ID nicht gibt."""
+    uebersetzung.loeschen(con, ref_id)
     return con.execute("DELETE FROM referenzen WHERE id = ?", (ref_id,)).rowcount > 0
 
 

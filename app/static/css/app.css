@@ -202,6 +202,15 @@ a.btn { text-decoration: none; color: inherit }
 .sec { display: grid; gap: 6px; max-width: var(--text-max-width) }
 .sec h3 { font-size: var(--text-section-title); font-family: var(--font-mono); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--accent) }
 .sec p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
+.sec h3 .tr { margin-left: 8px; font-family: var(--font-body, inherit); font-size: var(--fs-xs); letter-spacing: 0; text-transform: none; color: var(--muted) }
+.sec h3 .tr.pending { color: var(--ink) }
+.trlog { font-size: var(--fs-sm) }
+.trlog summary { cursor: pointer; color: var(--muted) }
+.trlog details { margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius) }
+.trlog details .meta { margin: 8px 0; padding: 0; border: 0 }
+.trlog .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px }
+.trlog .pair p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
+.langhint { margin: 0; font-size: var(--fs-sm); color: var(--muted) }
 .sec.na p { color: var(--muted); font-style: italic }
 .splink a { color: var(--accent); font-weight: 500; text-underline-offset: 3px }
 .meta { font-size: var(--fs-xs); color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px }

@@ -5,6 +5,7 @@ export const state = {
   items: [],            // alle Referenzen vom Server
   selectedId: null,     // Referenz im Steckbrief
   confirmDelete: false, // Löschen-Rückfrage sichtbar
+  logOpen: false,       // Übersetzungen im Steckbrief aufgeklappt
 };
 
 export const hasItem = id => state.items.some(r => r.id === id);

@@ -220,4 +220,15 @@ window.LANG_EN = {
   "übernehmen ·": "to accept ·",
   "verwerfen": "to dismiss",
   "Das neue Kürzel darf nicht leer sein.": "The new code must not be empty.",
+  // Übersetzung der Eingaben
+  "Die Texte dieses Formulars sind deutsch. Was Sie ändern, wird ins Englische übersetzt und ersetzt dort die bisherige Fassung.": "The texts in this form are in German. What you change is translated into English and replaces the previous English version.",
+  "Die Texte dieses Formulars sind englisch. Was Sie ändern, wird ins Deutsche übersetzt und ersetzt dort die bisherige Fassung.": "The texts in this form are in English. What you change is translated into German and replaces the previous German version.",
+  "Übersetzung ausstehend": "Translation pending",
+  "KI-übersetzt": "Translated by AI",
+  "Übersetzungen": "Translations",
+  "Modell": "Model",
+  "Anweisung Version": "Prompt version",
+  "Eingegeben von": "Entered by",
+  "Noch nichts übersetzt.": "Nothing translated yet.",
+  "Die Übersetzungen konnten nicht geladen werden.": "The translations could not be loaded.",
 };

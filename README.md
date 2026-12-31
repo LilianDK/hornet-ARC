@@ -28,10 +28,22 @@ If port 38471 is taken, the service looks for the next free port itself. To choo
 The interface is available in German and English. The button in the header shows the language you can switch to (“EN” or “DE”). The browser remembers the choice; without one, the app starts in German. Switching keeps everything that has been typed into a form.
 
 - The switch covers the interface, the selection lists, the messages of the server and the release notes. Numbers and dates follow the language.
-- What people entered (names, clients, descriptions) stays as it is. The Word fact sheet, the CSV export and the API stay in German.
+- What people entered is translated in both directions, see below. Names, clients, department codes and links stay as they are. The Word fact sheet and the CSV and JSON exports stay in German.
 - Selection values such as `Energie` or `Vertraulich` are stored in German and only displayed in English.
 
 German is the language in the code. The English texts are in `app/static/js/lang-en.js` (German text → English text), and `app/static/js/lang.js` applies them to the page. Elements with `translate="no"` are never translated. `tests/test_lang.py` fails if a text of the page or a message of the server has no English version.
+
+### Translation of the entries
+
+German and English have equal rank. Whoever changes a text in one language makes it the source, and the connected local LLM overwrites the other version in the background. A translation never starts another one.
+
+- **Fields:** project description, initial situation, challenges, solution and other information. Entries of fewer than three words are the same in both languages.
+- **Without a model:** the text is saved, the other version stays as it was and is marked “Übersetzung ausstehend” (translation pending). hornet-ARC tries again after every save and every 5 minutes. Texts from before this function count as German and are translated the same way. `HORNET_LLM=0` switches this off as well.
+- **Check:** an answer that is empty, far too long or short, or that has lost a number is rejected, and the translation stays pending until the next restart or change.
+- **Lineage:** every translation is recorded with source, translation, direction, time, model, prompt version and person (empty, because hornet-ARC has no sign-in). The fact sheet shows it under “Übersetzungen” (translations), the API under `GET /api/referenzen/{id}/uebersetzungen`. The server log contains the same without the texts, e.g. `translation referenzen/3f2a…/situation de->en model=gemma4 prompt=1 source=9c1e…`. If a reference is deleted, its translations are deleted as well.
+- **API:** the header `X-Language: de` or `en` sets the language of the texts in requests and answers, without it German applies. On `PUT`, the list `geaendert` names the fields that were really changed.
+
+The rules and the prompt are in `app/bilingual.py`, the storage is in `app/uebersetzung.py` (tables `uebersetzungen` and `uebersetzungsprotokoll`).
 
 ## Data
 

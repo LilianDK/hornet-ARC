@@ -48,9 +48,9 @@ class ApiTest(unittest.TestCase):
             time.sleep(0.02)
         self.base = "http://127.0.0.1:%d" % self.server.servers[0].sockets[0].getsockname()[1]
 
-    def call(self, method, path, body=None):
+    def call(self, method, path, body=None, lang=None):
         """(Status, Kopfzeilen, Inhalt); JSON wird gleich gelesen."""
-        req = urllib.request.Request(self.base + path, method=method, headers={"Content-Type": "application/json"},
+        req = urllib.request.Request(self.base + path, method=method, headers={"Content-Type": "application/json", **({"X-Language": lang} if lang else {})},
                                      data=None if body is None else json.dumps(body).encode())
         try:
             r = urllib.request.build_opener(KeineWeiterleitung).open(req)

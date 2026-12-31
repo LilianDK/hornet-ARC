@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from .. import db
+from .. import db, uebersetzung
 from ..export import csv_response, json_response
 from ..models import ReferenzIn
 
@@ -22,6 +22,7 @@ def import_referenzen(items: list[dict]):
                 ok += 1
             except Exception as e:  # noqa: BLE001
                 fehler.append({"index": i, "fehler": str(e)})
+    uebersetzung.arbeiter.wake()
     return {"importiert": ok, "fehler": fehler}
 
 
