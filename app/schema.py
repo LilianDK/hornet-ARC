@@ -6,31 +6,31 @@ import sqlite3
 from . import db
 
 _CREATE_TABLE = """CREATE TABLE IF NOT EXISTS referenzen (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    kunde TEXT NOT NULL,
-    von TEXT NOT NULL,
-    bis TEXT NOT NULL DEFAULT '',
-    laufend INTEGER NOT NULL DEFAULT 0,
-    volumenWert REAL NOT NULL,
-    volumenEinheit TEXT NOT NULL CHECK (volumenEinheit IN ('PT','EUR')),
-    beschreibung TEXT NOT NULL,
-    situation TEXT NOT NULL DEFAULT '',
-    herausforderungen TEXT NOT NULL DEFAULT '',
-    loesung TEXT NOT NULL DEFAULT '',
-    sonstiges TEXT NOT NULL DEFAULT '',
-    createdAt TEXT NOT NULL,
-    updatedAt TEXT NOT NULL
+    id TEXT PRIMARY KEY,  -- zufällige interne Kennung
+    name TEXT NOT NULL,  -- Projektname
+    kunde TEXT NOT NULL,  -- Auftraggeber
+    von TEXT NOT NULL,  -- Beginn des Projekts als JJJJ-MM oder JJJJ
+    bis TEXT NOT NULL DEFAULT '',  -- Ende des Projekts als JJJJ-MM oder JJJJ, leer bei laufenden Projekten
+    laufend INTEGER NOT NULL DEFAULT 0,  -- 1 = Projekt läuft noch
+    volumenWert REAL NOT NULL,  -- Volumen im älteren Format, die Einheit steht in volumenEinheit
+    volumenEinheit TEXT NOT NULL CHECK (volumenEinheit IN ('PT','EUR')),  -- Einheit zu volumenWert: Personentage oder Euro
+    beschreibung TEXT NOT NULL,  -- kurze Projektbeschreibung
+    situation TEXT NOT NULL DEFAULT '',  -- Ausgangssituation des Kunden
+    herausforderungen TEXT NOT NULL DEFAULT '',  -- Herausforderungen im Projekt
+    loesung TEXT NOT NULL DEFAULT '',  -- Lösung, die im Projekt umgesetzt wurde
+    sonstiges TEXT NOT NULL DEFAULT '',  -- weitere Angaben
+    createdAt TEXT NOT NULL,  -- Zeitpunkt, zu dem die Referenz angelegt wurde
+    updatedAt TEXT NOT NULL  -- Zeitpunkt der letzten Änderung
 )"""
 
 # Spalten, die nach der ersten Version dazugekommen sind (werden bei Bedarf ergänzt)
 _ADDED_COLUMNS = {
-    "refnr": "TEXT",
+    "refnr": "TEXT",                                  # lesbare Nummer, z. B. hornet-arc-0001, wird nie wiederverwendet
     "abteilung": "TEXT NOT NULL DEFAULT ''",          # Abteilungskürzel (statt einer Ansprechperson)
-    "sharepoint": "TEXT NOT NULL DEFAULT ''",
-    "kritis": "TEXT NOT NULL DEFAULT 'Kein KRITIS'",
-    "themen": "TEXT NOT NULL DEFAULT ''",             # "; "-getrennt gespeichert, in der API eine Liste
-    "klassifizierung": "TEXT NOT NULL DEFAULT 'Intern'",
+    "sharepoint": "TEXT NOT NULL DEFAULT ''",         # Link zur Projektablage in SharePoint
+    "kritis": "TEXT NOT NULL DEFAULT 'Kein KRITIS'",  # KRITIS-Sektor, genau einer je Referenz
+    "themen": "TEXT NOT NULL DEFAULT ''",             # Themen des Projekts, "; "-getrennt gespeichert, in der API eine Liste
+    "klassifizierung": "TEXT NOT NULL DEFAULT 'Intern'",  # Informationsklassifizierung nach Schutzbedarf
 }
 
 
@@ -44,7 +44,10 @@ def init_db() -> None:
         _drop_ansprechpartner(con, vorhanden)
         _split_volumen(con, vorhanden)
         con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_referenzen_refnr ON referenzen(refnr)")
-        con.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        con.execute("""CREATE TABLE IF NOT EXISTS meta (
+            key TEXT PRIMARY KEY,  -- Name des Werts, z. B. refnr_last
+            value TEXT NOT NULL  -- Wert, z. B. die zuletzt vergebene Nummer
+        )""")
         _migrate_refnr(con)
 
 
