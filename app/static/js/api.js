@@ -17,7 +17,7 @@ async function request(method, url, body, lang = Lang.current) {
   return r.status === 204 ? null : r.json();
 }
 
-const postJson = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const postJson = (url, body, lang = Lang.current) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Language": lang }, body: JSON.stringify(body) });
 
 export const api = {
   health: () => request("GET", "api/health"),
@@ -30,7 +30,7 @@ export const api = {
   // Folgende geben die rohe fetch-Antwort zurück, weil die Aufrufer Status und Inhalt selbst auswerten
   wordBulk: (ids) => postJson("api/steckbriefe.docx", { ids }),
   korrektur: (text) => postJson("api/korrektur", { text }),
-  dokument: (dateiname, inhalt_base64) => postJson("api/dokument-auslesen", { dateiname, inhalt_base64 }),
+  dokument: (dateiname, inhalt_base64, lang) => postJson("api/dokument-auslesen", { dateiname, inhalt_base64 }, lang),
   llmStatus: () => request("GET", "api/llm-status"),
   abteilungen: () => request("GET", "api/pflege/abteilungen"),
   umbenennen: (alt, neu) => postJson("api/pflege/abteilung-umbenennen", { alt, neu }),

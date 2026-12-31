@@ -11,7 +11,7 @@ import { store } from "./speicher.js";
 import { state } from "./zustand.js";
 
 let editingId = null;  // Referenz im Formular (null = neu)
-let opened = {}, language = "de";  // Texte beim Öffnen und ihre Sprache: Umschalten ändert ein offenes Formular nicht
+let opened = {};       // Texte beim Öffnen
 let onSaved = async () => {};
 
 const TEXT_FIELDS = ["name", "kunde", "von", "bis", "beschreibung", "situation", "herausforderungen", "loesung", "sonstiges", "abteilung", "sharepoint"];
@@ -32,9 +32,9 @@ export function openForm(r) {
   editingId = r ? r.id : null;
   $("panelTitle").textContent = r ? "Referenz bearbeiten" : "Neue Referenz";
   TEXT_FIELDS.forEach(k => $("f_" + k).value = r ? (r[k] || "") : "");
-  language = Lang.current;
+  state.formLanguage = Lang.current;
   opened = Object.fromEntries(TRANSLATED.map(k => [k, $("f_" + k).value.trim()]));
-  $("langHint").textContent = language === "en"
+  $("langHint").textContent = state.formLanguage === "en"
     ? "Die Texte dieses Formulars sind englisch. Was Sie ändern, wird ins Deutsche übersetzt und ersetzt dort die bisherige Fassung."
     : "Die Texte dieses Formulars sind deutsch. Was Sie ändern, wird ins Englische übersetzt und ersetzt dort die bisherige Fassung.";
   $("f_volPT").value = r && r.volumenPT != null ? r.volumenPT : "";
@@ -95,11 +95,11 @@ async function save(ev) {
   try {
     if (editingId) {
       v.geaendert = TRANSLATED.filter(k => v[k] !== opened[k]);
-      await api.update(editingId, v, language);
+      await api.update(editingId, v, state.formLanguage);
       state.selectedId = editingId;
       toast("Änderungen gespeichert");
     } else {
-      state.selectedId = (await api.create(v, language)).id;
+      state.selectedId = (await api.create(v, state.formLanguage)).id;
       toast("Referenz angelegt");
     }
     closeForm();

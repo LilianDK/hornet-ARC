@@ -41,7 +41,7 @@ German and English have equal rank. Whoever changes a text in one language makes
 - **Without a model:** the text is saved, the other version stays as it was and is marked “Übersetzung ausstehend” (translation pending). hornet-ARC tries again after every save and every 5 minutes. Texts from before this function count as German and are translated the same way. `HORNET_LLM=0` switches this off as well.
 - **Check:** an answer that is empty, far too long or short, or that has lost a number is rejected, and the translation stays pending until the next restart or change.
 - **Lineage:** every translation is recorded with source, translation, direction, time, model, prompt version and person (empty, because hornet-ARC has no sign-in). The fact sheet shows it under “Übersetzungen” (translations), the API under `GET /api/referenzen/{id}/uebersetzungen`. The server log contains the same without the texts, e.g. `translation referenzen/3f2a…/situation de->en model=gemma4 prompt=1 source=9c1e…`. If a reference is deleted, its translations are deleted as well.
-- **API:** the header `X-Language: de` or `en` sets the language of the texts in requests and answers, without it German applies. On `PUT`, the list `geaendert` names the fields that were really changed.
+- **API:** the header `X-Language: de` or `en` sets the language of the texts in requests and answers, without it German applies. On `PUT`, the list `geaendert` names the fields that were really changed. Values read from a document come in the language of the form.
 
 The rules and the prompt are in `app/bilingual.py`, the storage is in `app/uebersetzung.py` (tables `uebersetzungen` and `uebersetzungsprotokoll`).
 

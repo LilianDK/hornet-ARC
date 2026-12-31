@@ -5,6 +5,7 @@ export const state = {
   items: [],            // alle Referenzen vom Server
   selectedId: null,     // Referenz im Steckbrief
   confirmDelete: false, // Löschen-Rückfrage sichtbar
+  formLanguage: "de",   // Sprache der Texte im Formular: Umschalten ändert ein offenes Formular nicht
   logOpen: false,       // Übersetzungen im Steckbrief aufgeklappt
 };
 
