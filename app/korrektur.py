@@ -5,7 +5,7 @@ from .llm import generate
 
 PROMPT = """Du bist ein Korrektor. Korrigiere im folgenden Text ausschließlich Tippfehler, Rechtschreibfehler, \
 Grammatikfehler und Zeichensetzung. Ändere keine Formulierungen, keinen Inhalt, keine Fachbegriffe, \
-keine Namen und keine Abkürzungen. Behalte Zeilenumbrüche bei. Ist der Text fehlerfrei, gib ihn unverändert zurück. \
+keine Namen und keine Abkürzungen. Übersetze nicht. Behalte Zeilenumbrüche bei. Ist der Text fehlerfrei, gib ihn unverändert zurück. \
 Antworte nur mit dem Text selbst, ohne Anführungszeichen, ohne Erklärung.
 
 Text:

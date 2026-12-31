@@ -55,4 +55,5 @@ api.health().then(h => { if (h && h.version) $("appVersion").textContent = "v" +
 const slow = setTimeout(() => notice("Das Laden dauert ungewöhnlich lange …"), 10000);
 refresh().finally(() => clearTimeout(slow));
 setInterval(refresh, REFRESH_MS);
+document.addEventListener("lang:change", () => { render(); refresh(); });  // Zahlen in der neuen Schreibweise, Texte in der neuen Sprache
 window.addEventListener("focus", refresh);

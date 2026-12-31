@@ -98,6 +98,10 @@ class LlmTest(unittest.TestCase):
             felder = dokument.felder_aus_dokument("a.pdf", b"")
         self.assertEqual(felder, {"name": "Projekt X", "von": "2024-05", "laufend": False, "themen": []})
         self.assertEqual(len(self.handler.requests), 2)
+        self.assertIn("Schreibe auf Deutsch.", str(self.handler.requests[-1]))
+        with mock.patch.object(dokument, "dokument_text", return_value="Text"):
+            dokument.felder_aus_dokument("a.pdf", b"", "en")
+        self.assertIn("Schreibe auf Englisch.", str(self.handler.requests[-1]))
 
     def test_unusable_document_answer(self):
         self.handler.content = "Das kann ich nicht."

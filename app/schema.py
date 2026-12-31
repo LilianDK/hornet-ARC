@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from . import db
+from . import db, uebersetzung
 
 _CREATE_TABLE = """CREATE TABLE IF NOT EXISTS referenzen (
     id TEXT PRIMARY KEY,  -- zufällige interne Kennung
@@ -49,6 +49,9 @@ def init_db() -> None:
             value TEXT NOT NULL  -- Wert, z. B. die zuletzt vergebene Nummer
         )""")
         _migrate_refnr(con)
+        for tabelle in uebersetzung.TABELLEN:
+            con.execute(tabelle)
+        uebersetzung.nachtragen(con)
 
 
 def _add_columns(con, vorhanden: set[str]) -> None:

@@ -2,6 +2,7 @@
 import { api } from "./api.js";
 import { MAX_UPLOAD_BYTES } from "./config.js";
 import { $ } from "./dom.js";
+import { state } from "./zustand.js";
 
 let docBusy = false;
 function dropMsg(text, kind) { const m = $("dropMsg"); m.textContent = text; m.className = "st" + (kind ? " " + kind : ""); }
@@ -17,7 +18,7 @@ async function readDocument(file, applyFields) {
   docBusy = true; $("drop").classList.add("busy");
   dropMsg(`„${file.name}“ wird ausgelesen … das kann bis zu einer Minute dauern.`);
   try {
-    const r = await api.dokument(file.name, await readBase64(file));
+    const r = await api.dokument(file.name, await readBase64(file), state.formLanguage);
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return dropMsg(typeof d.detail === "string" ? d.detail : "Das Dokument konnte nicht ausgelesen werden.", "err");
     const n = applyFields(d.felder || {});

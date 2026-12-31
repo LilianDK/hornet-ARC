@@ -71,7 +71,8 @@ export function fillYears() {
   const list = [...years].sort((x, y) => y - x);
   ["fVon", "fBis"].forEach(id => {
     const el = $(id), cur = el.value;
-    el.innerHTML = el.options[0].outerHTML + filterOptions(list);
+    while (el.options.length > 1) el.remove(1);
+    el.insertAdjacentHTML("beforeend", filterOptions(list));
     if (cur && list.includes(Number(cur))) el.value = cur;
   });
   prefixFilterOptions();

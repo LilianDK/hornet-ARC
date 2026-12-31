@@ -7,10 +7,10 @@ export function initReleaseNotes() {
   btn.addEventListener("click", async e => {
     e.stopPropagation();
     if (!box.hidden) return close();
-    if (!box.dataset.loaded) {
-      try { const r = await fetch("static/release-notes.html", { cache: "no-store" }); box.innerHTML = r.ok ? await r.text() : "<p>Keine Release notes gefunden.</p>"; }
+    if (box.dataset.loaded !== Lang.current) {
+      try { const r = await fetch(Lang.current === "en" ? "static/release-notes.en.html" : "static/release-notes.html", { cache: "no-store" }); box.innerHTML = r.ok ? await r.text() : "<p>Keine Release notes gefunden.</p>"; }
       catch { box.textContent = "Release notes konnten nicht geladen werden."; }
-      box.dataset.loaded = "1";
+      box.dataset.loaded = Lang.current;
     }
     box.hidden = false; btn.setAttribute("aria-expanded", "true");
   });

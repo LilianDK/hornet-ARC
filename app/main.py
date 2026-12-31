@@ -8,6 +8,7 @@ Aufbau:
     schema.py, db.py    SQLite: Anlegen und Migration, Lesen und Schreiben
     seed.py             Beispieldaten aus demo_data.py
     formatierung.py     Zeitraum, Volumen und Dateinamen als Text
+    bilingual.py, uebersetzung.py   Texte auf Deutsch und Englisch, Übersetzung im Hintergrund
     export.py           CSV-, JSON- und Word-Download
     steckbrief_docx.py  Word-Steckbrief
     llm.py, korrektur.py, dokument.py, tracing.py   lokales LLM
@@ -23,13 +24,13 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import llm
+from . import llm, uebersetzung
 from .middleware import RootPathMiddleware, no_stale_static, normalize_prefix
 from .routes import assistenz, austausch, pflege, referenzen, steckbriefe
 from .schema import init_db
 from .seed import seed_demo
 
-__version__ = "1.0.1"
+__version__ = "1.2.0"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 # Unterpfad, unter dem hornet-ARC hinter einem Reverse-Proxy/Ingress läuft (z. B. "/hornet").
@@ -42,7 +43,10 @@ async def lifespan(_app: FastAPI):
     if os.environ.get("HORNET_DEMO", "1") != "0":
         seed_demo()
     llm.warmup()
+    if llm.ENABLED:
+        uebersetzung.arbeiter.start()
     yield
+    uebersetzung.arbeiter.stop()
 
 
 app = FastAPI(title="hornet-ARC Projektreferenzen", version=__version__, lifespan=lifespan)

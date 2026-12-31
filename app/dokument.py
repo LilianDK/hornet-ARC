@@ -32,10 +32,13 @@ Antworte ausschließlich mit einem JSON-Objekt mit genau diesen Schlüsseln:
   "abteilung": Kürzel der verantwortlichen Abteilung bei uns, nur wenn im Dokument genannt (sonst ""),
   "kritis": KRITIS-Sektor des Auftraggebers, genau einer von: {kritis},
   "themen": Liste der zutreffenden Themen, nur aus: {themen}.
-Übernimm nur, was im Dokument steht, und erfinde nichts. Unbekanntes bleibt "" bzw. null. Schreibe auf Deutsch.
+Übernimm nur, was im Dokument steht, und erfinde nichts. Unbekanntes bleibt "" bzw. null. {sprache}
 
 Dokument:
 {text}"""
+
+
+IN_SPRACHE = {"de": "Schreibe auf Deutsch.", "en": "Schreibe auf Englisch. KRITIS-Sektor und Themen bleiben wie vorgegeben."}
 
 
 class DokumentFehler(ValueError):
@@ -80,10 +83,10 @@ def dokument_text(dateiname: str, data: bytes) -> str:
     return text
 
 
-def felder_aus_dokument(dateiname: str, data: bytes) -> dict | None:
-    """Form values suggested by the LLM, or None if no LLM is reachable."""
+def felder_aus_dokument(dateiname: str, data: bytes, lang: str = "de") -> dict | None:
+    """Form values suggested by the LLM in the language of the form, or None if no LLM is reachable."""
     text = dokument_text(dateiname, data)[:MAX_CHARS]
-    prompt = PROMPT.format(text=text, kritis=", ".join(KRITIS), themen=", ".join(THEMEN))
+    prompt = PROMPT.format(text=text, kritis=", ".join(KRITIS), themen=", ".join(THEMEN), sprache=IN_SPRACHE[lang])
     answer = generate(prompt, json_mode=True, name="dokument-auslesen")
     if answer is None:
         return None

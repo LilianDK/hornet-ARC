@@ -8,7 +8,7 @@ async function loadAbteilungen() {
   try {
     const rows = await api.abteilungen();
     box.innerHTML = rows.length ? `<table class="pt"><thead><tr><th>Kürzel</th><th>Referenzen</th><th>Neues Kürzel</th><th></th></tr></thead><tbody>${rows.map(r =>
-      `<tr><td>${r.kuerzel ? esc(r.kuerzel) : '<em class="hint">ohne Kürzel</em>'}</td><td>${r.anzahl}</td>
+      `<tr><td>${r.kuerzel ? `<span translate="no">${esc(r.kuerzel)}</span>` : '<em class="hint">ohne Kürzel</em>'}</td><td>${r.anzahl}</td>
        <td><input type="text" maxlength="40" data-alt="${esc(r.kuerzel)}" aria-label="Neues Kürzel für ${esc(r.kuerzel || "ohne Kürzel")}" placeholder="neues Kürzel"></td>
        <td><button class="btn" type="button" data-rename="${esc(r.kuerzel)}">Umbenennen</button></td></tr>`).join("")}</tbody></table>`
       : '<p class="hint">Noch keine Referenzen.</p>';

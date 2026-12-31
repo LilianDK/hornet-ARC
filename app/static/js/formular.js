@@ -11,10 +11,12 @@ import { store } from "./speicher.js";
 import { state } from "./zustand.js";
 
 let editingId = null;  // Referenz im Formular (null = neu)
+let opened = {};       // Texte beim Öffnen
 let onSaved = async () => {};
 
 const TEXT_FIELDS = ["name", "kunde", "von", "bis", "beschreibung", "situation", "herausforderungen", "loesung", "sonstiges", "abteilung", "sharepoint"];
 const KORREKTUR_FIELDS = ["name", "kunde", "beschreibung", "situation", "herausforderungen", "loesung", "sonstiges"];
+const TRANSLATED = ["beschreibung", "situation", "herausforderungen", "loesung", "sonstiges"];  // wie FELDER in app/uebersetzung.py
 const themaBoxes = () => $$('input[name="thema"]');
 const setThemen = list => themaBoxes().forEach(c => c.checked = list.includes(c.value));
 function setLaufend(on) { $("f_laufend").checked = on; $("f_bis").disabled = on; if (on) $("f_bis").value = ""; }
@@ -30,6 +32,11 @@ export function openForm(r) {
   editingId = r ? r.id : null;
   $("panelTitle").textContent = r ? "Referenz bearbeiten" : "Neue Referenz";
   TEXT_FIELDS.forEach(k => $("f_" + k).value = r ? (r[k] || "") : "");
+  state.formLanguage = Lang.current;
+  opened = Object.fromEntries(TRANSLATED.map(k => [k, $("f_" + k).value.trim()]));
+  $("langHint").textContent = state.formLanguage === "en"
+    ? "Die Texte dieses Formulars sind englisch. Was Sie ändern, wird ins Deutsche übersetzt und ersetzt dort die bisherige Fassung."
+    : "Die Texte dieses Formulars sind deutsch. Was Sie ändern, wird ins Englische übersetzt und ersetzt dort die bisherige Fassung.";
   $("f_volPT").value = r && r.volumenPT != null ? r.volumenPT : "";
   $("f_volEUR").value = r && r.volumenEUR != null ? r.volumenEUR : "";
   setLaufend(!!(r && r.laufend));
@@ -87,11 +94,12 @@ async function save(ev) {
   $("btnSave").disabled = true; $("formMsg").textContent = "Wird gespeichert …";
   try {
     if (editingId) {
-      await api.update(editingId, v);
+      v.geaendert = TRANSLATED.filter(k => v[k] !== opened[k]);
+      await api.update(editingId, v, state.formLanguage);
       state.selectedId = editingId;
       toast("Änderungen gespeichert");
     } else {
-      state.selectedId = (await api.create(v)).id;
+      state.selectedId = (await api.create(v, state.formLanguage)).id;
       toast("Referenz angelegt");
     }
     closeForm();
