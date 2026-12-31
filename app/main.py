@@ -29,7 +29,7 @@ from .routes import assistenz, austausch, pflege, referenzen, steckbriefe
 from .schema import init_db
 from .seed import seed_demo
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 # Unterpfad, unter dem hornet-ARC hinter einem Reverse-Proxy/Ingress läuft (z. B. "/hornet").

@@ -410,3 +410,16 @@ h2 .neu { font-size: var(--fs-2xs); vertical-align: 5px }
 @media (max-width: 560px) {
   .line > .field, .zrrow > .field { width: 100% !important }
 }
+
+/* Hinweis "Prototyp" oben auf jeder Seite. Nach der Testphase hier und in den HTML-Dateien (class="prototype-banner") entfernen. */
+.prototype-banner {
+  padding: 6px 16px;
+  /* wie .appbar bis an die Fensterränder, der Rand unten gleicht deren negativen Abstand nach oben aus */
+  margin: calc(-1 * var(--page-pad-top))
+          calc(-1 * max(var(--page-edge), env(safe-area-inset-right, 0px)))
+          var(--page-pad-top)
+          calc(-1 * max(var(--page-edge), env(safe-area-inset-left, 0px)));
+  background: var(--prototype); color: var(--prototype-text);
+  font-size: var(--fs-sm); font-weight: 700; line-height: 1.4; text-align: center;
+}
+@media print { .prototype-banner { display: none; } }
